@@ -66,7 +66,9 @@ fi
 [ "$bad" -eq 0 ] || exit 2
 
 # 同一個 job 前一次呼叫留下的報告不能被這一次的留言撿去
-for t in xamlcontrast xamlkeys xamlfit xamla11y; do rm -f -- "$RUNNER_TEMP/$t-report.md"; done
+for t in xamlcontrast xamlkeys xamlfit xamla11y; do
+  rm -f -- "$RUNNER_TEMP/$t-report.md" "$RUNNER_TEMP/$t-report.json"
+done
 rm -f -- "$RUNNER_TEMP/xaml-audit.md"
 
 {

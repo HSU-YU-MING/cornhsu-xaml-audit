@@ -27,8 +27,10 @@
 | 驗輸入、決定跑哪幾支 | `scripts/plan.sh` |
 | 合四份報告、算過不過 | `scripts/report.sh` |
 | 四個步驟、PR 留言、artifact | `action.yml`（composite） |
-| 測試（不用網路、不用裝工具） | `bash tests/run.sh` |
-| 示範輸入 | `samples/clean`、`samples/suite` |
+| 測試（不用網路、不用裝工具） | `bash tests/run.sh`（`XU_SKIP_GIT_TESTS=1` 跳過 bump 那幾案） |
+| 共用畫面資料的格式與讀取器 | `schemas/screen.schema.json`、`scripts/screen.mjs` |
+| 跨平台彙整、判定五種結果 | `scripts/matrix.mjs`、測試在 `tests/matrix.mjs` |
+| 示範輸入 | `samples/clean`、`samples/suite`、`samples/screens` |
 
 ## 版本：兩個地方要一起對
 
@@ -74,21 +76,63 @@ bash scripts/bump.sh XamlContrast 1.12.0 --minor    # 那一支的 CHANGELOG 有
 - **`tools: auto` 時 XamlFit 只在找得到字型度量才跑**，而且報告要說它為什麼沒跑（`fit-note`）。
   「沒跑」跟「跑了沒問題」不能長得一樣——這條是四件套共同的憲法第 2 條在這裡的樣子。
 
+## 機器判定讀結構化報告，不讀行號
+
+`report.sh` 判定一支算不算過，看的是 `$RUNNER_TEMP/<工具>-report.json` 有沒有一個 `findings` 陣列
+（`scripts/check-static-report.mjs`，沒有 node 就退回 `jq`）。**outcome 成功卻沒有結構化報告，一律不算看過。**
+Markdown 的第 3 行只拿來填表格給人看。
+
+⚠ **node 與 jq 都沒有的 runner（自架）驗不了報告，那不是「它沒產出報告」。**
+訊息分開寫（`report not validated (install Node.js 18+ or jq…)`），不然使用者會去翻那一支的日誌，
+而日誌裡它跑得好好的。兩份 README 都寫了這個前提。`XU_REPORT_READER` 可以指定 node／jq／空的，測試用。
+
+## 跨平台彙整（草案）
+
+共用畫面資料格式在 `schemas/screen.schema.json`（`screenFormatVersion: 1`），讀取器 `scripts/screen.mjs`，
+三組樣本在 `samples/screens/`，怎麼接在 `docs/screen-data-and-matrix.md`。
+`scripts/matrix.mjs aggregate` 先讀宣告的組合清單，再逐一核對結果，分**合格／規則違規／輸入錯誤／缺測／明訂選跑**五種，
+**問題數與缺測數同時顯示**。
+
+不要「修正」的幾個設計：
+
+- **政策不進畫面資料。** schema 把 `policy`、`ellipsisAllowed`、`singleLine` 明文擋掉（`false`），
+  省略與例外寫在 `samples/screens/expectations.json` 這種「這個 repo 說的預期」裡，由審查決定。
+  讓產出端自己宣告例外，等於讓被量的人決定自己過不過。
+- **量不到不能長得像量到了。** `readFailed`／`notObserved` 的變體把 `name`、`role`、`capture` 擋掉，
+  讀失敗的無障礙資料沒有地方塞一個名字進來。焦點要有正向對照（`indicatorVisible: true`）與等待紀錄才算觀測到。
+- **一組只採同一次 attempt 的完整產物。** artifact 名字帶 `run_attempt`，重跑不會把兩次的結果混在一起；
+  挑最新的完整批次，沒有完整的才退回最新那次。選到的批次之間工具版本或 dirty 狀態不一致 → 輸入錯誤。
+- **同一支工具的同一筆 finding 跨主題只計一次**，但每個主題仍各自列出。
+- **`download-artifact` 的兩種擺法都要認得。** 它只在符合 pattern 的 artifact 有兩份以上時才各給一個子目錄，
+  只有一份符合時內容平放在 `path` 底下。而「只有一個平台交出東西」正是這個閘門最該答對的情況——
+  2026-12-08 實跑踩到：Windows 的產物下載成功，平放之後沒有目錄對得上名字，八列全變成缺測、
+  而且不算輸入錯誤，**Windows 真的量到的東西被藏在「缺測」後面**。平放的那一份身分由 manifest 自己說。
+- **示範用的那兩腳都跑在便宜的機器上。** 資料是合成的，要驗的是 artifact 交接與彙整，不是 macOS 的行為，
+  所以 `platform: macos` 那一腳跑在 ubuntu（名字裡看得到）。原本用 `macos-latest`：排 15 分鐘沒排到機器、
+  被 GitHub 取消（`runner_name` 空的、一個 step 都沒跑），CI 就紅了。**為了寫一份合成 JSON 去等 macOS 機器，
+  等於讓紅燈取決於排不排得到。** 真的 mac 要等 `ui_snap_hook`（1.8）存在才有必要。
+
+還沒做的：`ui_snap_hook` 那個第二產出端（1.8）、四支工具各自的新入口。
+**所以這份格式還是草案**——真的有第二個產出端出同樣格式、跟同一個 WPF 專案的靜態 findings 核對過，才算定稿。
+
 ## 已知缺口（明文，不是 bug）
 
-- **單支 skipped 只寫 not run。** 其他工具成功時，這樣的跳過未必讓整次失敗。
-  正式的雙平台驗收需要另外核對「預期要跑哪些組合」——那是 `docs/跨平台開工指令.md` 第 2 節要做的事。
-- **摘要讀的是各工具 Markdown 的第 3 行**（`sed -n '3{...}'`）。給人看沒問題，但**機器判定不該靠行號**。
-  同一節要把機器判定改讀結構化資料。
+- **彙整的退出碼是 0／1／2**，缺測跟有問題都是 1。四支工具自己有 3（結果不可信），這裡沒有；
+  要分就得在 `matrix.mjs` 最後那行與 README 一起改。
+- **畫面資料的內容沒有進閘門。** 目前只驗格式與身分（runId、appCommit、工具版本、組合），
+  `controls` 是空陣列也算合法。等它真的被用來判定時，「0 筆量測」要比照四支工具當成不可信，不是通過。
+- **`focusCapture.screenshot` 指的檔案沒有被確認存在**（工具的 report 與 evidence 有）。
 
 ## 驗證
 
 ```bash
-bash tests/run.sh              # plan.sh、report.sh、bump.sh 的測試
+bash tests/run.sh              # plan.sh、report.sh、bump.sh、matrix.mjs 與畫面資料的測試
 bash scripts/verify-pins.sh    # 釘的版本前後一致（--online 另外查 GitHub）
+node scripts/screen.mjs <檔>   # 單獨驗一份畫面資料（壞 JSON 或版本不認得 → exit 2）
 ```
 
-兩支都不用網路、不用裝工具，本機跑得動。
+都不用網路、不用裝工具，本機跑得動（`--online` 例外）。本機沒有 jq，`report.sh` 的 jq 退路那兩案會自己跳過，
+CI 的 ubuntu 有 jq 就會跑到。
 
 ## 發版
 

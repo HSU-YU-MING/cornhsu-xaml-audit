@@ -4,6 +4,8 @@
 
 [繁體中文](README.zh-Hant.md)
 
+On self-hosted runners, make Node.js 18 or later or `jq` available on `PATH` for report validation. The [screen data and matrix guide](docs/screen-data-and-matrix.md) describes the cross-platform draft.
+
 ```yaml
 permissions:
   contents: read

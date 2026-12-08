@@ -1,0 +1,50 @@
+{
+  "scenario": "preferences",
+  "requiredControls": [
+    "save"
+  ],
+  "controls": {
+    "save": {
+      "ellipsisAllowed": false,
+      "singleLine": true
+    }
+  },
+  "requiredRules": {
+    "XamlContrast": [
+      "text-contrast"
+    ],
+    "XamlKeys": [
+      "resource-key-resolves"
+    ],
+    "XamlFit": [
+      "text-fits"
+    ],
+    "XamlA11y": [
+      "accessible-name",
+      "visible-keyboard-focus"
+    ]
+  },
+  "samples": {
+    "pass.json": {
+      "text-contrast": "pass",
+      "resource-key-resolves": "pass",
+      "text-fits": "pass",
+      "accessible-name": "pass",
+      "visible-keyboard-focus": "pass"
+    },
+    "violation.json": {
+      "text-contrast": "rule-violation",
+      "resource-key-resolves": "rule-violation",
+      "text-fits": "rule-violation",
+      "accessible-name": "rule-violation",
+      "visible-keyboard-focus": "rule-violation"
+    },
+    "missing.json": {
+      "text-contrast": "missing-measurement",
+      "resource-key-resolves": "missing-measurement",
+      "text-fits": "missing-measurement",
+      "accessible-name": "missing-measurement",
+      "visible-keyboard-focus": "missing-measurement"
+    }
+  }
+}

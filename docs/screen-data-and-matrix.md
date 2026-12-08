@@ -1,0 +1,53 @@
+# 共用畫面資料與跨平台彙整
+
+## 共用畫面格式草案
+
+[screen.schema.json](../schemas/screen.schema.json) 定義 UTF-8 JSON。讀取器以同一份 schema 驗證已知欄位，並檢查輸入路徑、控制項 ID 的唯一性與字型區段的字串範圍。
+
+```bash
+node scripts/screen.mjs samples/screens/pass.json
+```
+
+| 開工條件 | 資料約定 |
+|---|---|
+| 1.1 | 以 `screenFormatVersion` 表示畫面格式，目前為 1。 |
+| 1.2 | 版本控制中的情境清單指定必要節點、必測規則、省略與單行政策。畫面資料記錄裁切、行數、高度、焦點等觀測。 |
+| 1.3 | `runId` 搭配 App 完整 commit、匯出器版本、各輸入檔 SHA-256（完整雜湊或前 16 碼），以及四支工具各自的版本與 dirty 狀態。輸入路徑相對於 App 根目錄。 |
+| 1.4 | 字級、寬高與畫面尺寸使用裝置獨立單位。字重用 1–1000 整數。`text` 記原文首段，多行文字以 `continuation` 記實際換行種類及後續文字。`resolvedFontRuns` 按順序記錄實際家族及其所涵蓋的 UTF-16 長度，覆蓋整個字串（含換行）。XamlFit 可用原料與自己的度量表校準 `requiredWidth`。對比的選填色值使用 sRGB `#RRGGBB` 或含 alpha 的 `#RRGGBBAA`。 |
+| 1.5 | 無障礙資料分為 `observed`、`readFailed`、`notObserved`。`observed` 的空名稱是 `""`。有列入紀錄、尚未觀測的資源查找是 `Unknown`，實際查找失敗為 `NotFound`。 |
+| 1.6 | 有效的焦點觀測包含受測截圖與同條件的正向對照，後者須同時預期可見及實際可見。`wait` 記錄等待條件、耗時（毫秒）。焦點框未能從正向對照確認時，用 `readFailed` 表示此次量測無效。截圖路徑相對於證據目錄。 |
+| 1.7 | [三組樣本](../samples/screens) 及 [情境與各規則的預期](../samples/screens/expectations.json) 可供四支工具當回歸資料。樣本是合成資料，其中截圖路徑示範欄位用法。無法解碼、JSON 損壞、版本無法解讀或已知欄位無效時，讀取器回傳 2。相同格式版本可增添選填欄位，既有讀取器會略過未知欄位。 |
+| 1.8 | **待第二個產出端。** 需由 `ui_snap_hook` 產出同格式資料，並在同一已知 WPF 專案對上靜態掃描的 findings，才視為定稿。 |
+
+## 平台工作
+
+每個平台工作把證據集中在一個目錄。工作依實際執行結果填寫 `platform-results.json`，頂層包含以下資料。
+
+- `tools` 為四個名稱 `XamlContrast`、`XamlKeys`、`XamlFit`、`XamlA11y`，各附 `version` 與布林值 `dirty`。
+- `combinations` 為陣列。每筆含 `combination`（沿用畫面 schema）、同樣四個名稱的 `tools`，以及選填的 `screen` 相對路徑。指定畫面檔時，讀取器還會核對 run、App、工具指紋及組合。
+- 每個工具結果有 `status` 和 `evidence` 陣列。已通過或有規則違規時，`report` 必須指向 JSON，格式為 `{"findings":[]}` 或 `{"findings":["preferences.save.text-fits"]}`。finding ID 由工具提供，須能穩定識別同一問題。Markdown、截圖與原始工具報告可列在 `evidence`，其內容供人工查閱。
+- 平台結果的 `status` 使用 `pass`、`rule-violation`、`input-error` 或 `missing-measurement`。清單宣告選跑時，可接受無結果或明示的缺測。已宣告有報告的結果遺失證據，會列為缺測。
+
+將受測 App 的完整 commit 傳入 `AUDIT_APP_COMMIT`。GitHub 提供 `GITHUB_RUN_ID` 和 `GITHUB_RUN_ATTEMPT`。平台工作收完四支結果後執行下列指令，再上傳整個證據目錄，artifact 名稱使用 `xaml-audit-<platform>-<run_attempt>`，其中平台為 `windows` 或 `macos`。工作流程應安排在工具失敗時仍有機會交出 manifest。
+
+```bash
+node scripts/matrix.mjs manifest windows platform-results.json evidence
+```
+
+## 最後一個彙整工作
+
+將預期清單放在版本控制中。以 `scope` 命名本次驗收範圍，`combinations` 逐筆列出八個組合維度，並用 `tools` 為四支工具各填 `required` 或 `optional`。Windows 快速檢查只列 Windows。正式雙平台清單同時列 Windows 和 macOS。
+
+用 `needs` 等待平台工作，再用 `download-artifact` 下載同一 workflow run 的 `xaml-audit-*`。彙整工作也需要同一個 `AUDIT_APP_COMMIT`，以及可讀取的 artifact 根目錄，即使該目錄是空的。
+
+⚠ `download-artifact` 只在**符合 pattern 的 artifact 有兩份以上**時才各給一個子目錄；只有一份符合時它把內容平放在 `path` 底下。只有一個平台交出東西，正是這個閘門最該答對的情況，所以彙整器兩種擺法都認得：平放的那一份身分由它自己的 `manifest.json` 說（`platform`、`attempt`），對 run、App、格式版本與工具指紋的核對照舊。
+
+```bash
+node scripts/matrix.mjs aggregate expected.json artifacts summary
+```
+
+- 同一組合優先採用最新、證據齊全的 attempt。只有不完整的 attempt 時顯示最新一次的缺漏。每組四支工具都來自同一個 manifest。所選組合的工具版本及 dirty 狀態須一致。
+- `summary/matrix.json` 提供機器可讀的各組結果、證據位置與計數。`summary/matrix.md` 顯示每筆狀態、問題數、缺測數與輸入錯誤數。相同工具與 finding ID 的問題算一次，每個發生組合仍各自列出。
+- 退出碼 0 表示範圍內通過，1 表示違規或缺測，2 表示輸入錯誤。GitHub Actions 的接線可參考 [CI 的示範工作](../.github/workflows/ci.yml)，它用 Windows、macOS 示範資料測試 artifact 交接。
+
+本機讀取器、彙整器和測試使用 Node.js 18 或以上版本及內建模組。
