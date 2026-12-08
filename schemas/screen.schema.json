@@ -57,7 +57,11 @@
       "items": { "$ref": "#/$defs/control" },
       "minItems": 0
     },
-    "policy": false
+    "operation": { "$ref": "#/$defs/operation" },
+    "policy": false,
+    "requiredControls": false,
+    "requiredNodes": false,
+    "requiredRules": false
   },
   "required": [
     "screenFormatVersion",
@@ -327,10 +331,7 @@
     "focusCapture": {
       "type": "object",
       "properties": {
-        "focusedControl": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
-        },
+        "focusedControl": { "$ref": "#/$defs/nodeId" },
         "screenshot": { "$ref": "#/$defs/relativePath" },
         "indicatorVisible": { "type": "boolean" }
       },
@@ -363,24 +364,7 @@
                 "capture"
               ]
             },
-            "wait": {
-              "type": "object",
-              "properties": {
-                "condition": {
-                  "type": "string",
-                  "pattern": "^[^\\r\\n]*$",
-                  "minLength": 1
-                },
-                "elapsedMs": {
-                  "type": "number",
-                  "minimum": 0
-                }
-              },
-              "required": [
-                "condition",
-                "elapsedMs"
-              ]
-            }
+            "wait": { "$ref": "#/$defs/waitTiming" }
           },
           "required": [
             "state",
@@ -415,13 +399,218 @@
         }
       ]
     },
+    "nodeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+    },
+    "waitTiming": {
+      "type": "object",
+      "properties": {
+        "condition": {
+          "type": "string",
+          "pattern": "^[^\\r\\n]*$",
+          "minLength": 1
+        },
+        "elapsedMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "condition",
+        "elapsedMs"
+      ]
+    },
+    "operationWait": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/waitTiming",
+          "type": "object",
+          "properties": {
+            "state": { "const": "observed" },
+            "satisfied": { "type": "boolean" }
+          },
+          "required": [
+            "state",
+            "satisfied"
+          ]
+        },
+        {
+          "$ref": "#/$defs/waitTiming",
+          "type": "object",
+          "properties": {
+            "state": { "const": "readFailed" },
+            "satisfied": false
+          },
+          "required": [
+            "state"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "notObserved" },
+            "condition": {
+              "$ref": "#/$defs/singleLineText",
+              "type": "string",
+              "minLength": 1
+            },
+            "elapsedMs": false,
+            "satisfied": false
+          },
+          "required": [
+            "state",
+            "condition"
+          ]
+        }
+      ]
+    },
+    "operationFocus": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "observed" },
+            "focusedControl": { "$ref": "#/$defs/nodeId" },
+            "capture": { "$ref": "#/$defs/focusCapture" }
+          },
+          "required": [
+            "state",
+            "focusedControl"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "noFocus" },
+            "focusedControl": false,
+            "capture": false
+          },
+          "required": [
+            "state"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "readFailed" },
+            "focusedControl": false,
+            "capture": false
+          },
+          "required": [
+            "state"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "notObserved" },
+            "focusedControl": false,
+            "capture": false
+          },
+          "required": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "operationStep": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/nodeId" },
+        "key": {
+          "$ref": "#/$defs/singleLineText",
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "enum": [
+            "navigate",
+            "activate",
+            "open-dialog",
+            "close-dialog"
+          ]
+        },
+        "focusBefore": { "$ref": "#/$defs/operationFocus" },
+        "focusAfter": { "$ref": "#/$defs/operationFocus" },
+        "wait": { "$ref": "#/$defs/operationWait" }
+      },
+      "required": [
+        "id",
+        "key",
+        "action",
+        "focusBefore",
+        "focusAfter"
+      ],
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "observed" },
+            "succeeded": { "type": "boolean" },
+            "target": { "$ref": "#/$defs/nodeId" },
+            "dialog": { "$ref": "#/$defs/nodeId" }
+          },
+          "required": [
+            "state",
+            "succeeded"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "readFailed" },
+            "succeeded": false,
+            "target": false,
+            "dialog": false
+          },
+          "required": [
+            "state"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "notObserved" },
+            "succeeded": false,
+            "target": false,
+            "dialog": false
+          },
+          "required": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "complete",
+            "incomplete"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/operationStep" }
+        },
+        "wait": { "$ref": "#/$defs/operationWait" },
+        "policy": false,
+        "requiredControls": false,
+        "requiredNodes": false,
+        "requiredRules": false
+      },
+      "required": [
+        "state",
+        "steps",
+        "wait"
+      ]
+    },
     "control": {
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
-        },
+        "id": { "$ref": "#/$defs/nodeId" },
         "text": { "$ref": "#/$defs/textMeasurement" },
         "accessibility": { "$ref": "#/$defs/accessibility" },
         "resourceLookups": {
