@@ -27,14 +27,21 @@ jobs:
         run: bash scripts/verify-pins.sh --online
 
   # 用示範資料驗證平台各自上傳，最後一個 job 再下載並判定同一次執行。
+  # 兩腳的資料都是合成的（tests/matrix.mjs artifact 寫死的 fixture），這個 job 要驗的是
+  # artifact 交接與彙整，不是 macOS 上的行為——所以 macos 那一腳跑在 ubuntu 上，
+  # 只有 platform 這個標籤是 macos。2026-12-08 原本用 macos-latest：排了 15 分鐘沒排到機器、
+  # 被 GitHub 取消（runner_name 空的、一個 step 都沒跑），整份 CI 因此變紅。
+  # 為了寫一份合成 JSON 去等 macOS 機器，等於讓 CI 的紅燈取決於排不排得到——真的 mac 要等
+  # ui_snap_hook 那個產出端存在（開工指令 1.8），那時候才有東西非 mac 不可。
   matrix-evidence:
     strategy:
       fail-fast: false
       matrix:
         include:
           - { platform: windows, os: windows-latest }
-          - { platform: macos, os: macos-latest }
+          - { platform: macos, os: ubuntu-24.04 }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     env:
       AUDIT_APP_COMMIT: ${{ github.sha }}
     steps:

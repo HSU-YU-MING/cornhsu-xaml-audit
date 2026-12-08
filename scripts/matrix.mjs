@@ -120,25 +120,52 @@ function readBatch(root, entry, manifest) {
   };
 }
 
+// download-artifact 只在「符合 pattern 的 artifact 有兩份以上」時才各給一個子目錄；只有一份符合時
+// 它把內容平放在 path 底下。偏偏「只有一個平台交出東西」正是這個閘門最該答對的情況——
+// CI 實跑過一次：Windows 的產物下載成功，平放之後沒有目錄對得上名字，八列全變成「沒量到」、
+// 而且不算輸入錯誤，Windows 真的量到的東西就這樣被藏在「缺測」後面。兩種擺法都要認得。
+function artifactCandidates(root) {
+  const found = [];
+  if (evidenceFile(root, 'manifest.json')) found.push({ directory: root, isDirectory: true });
+  const entries = readdirSync(root, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name));
+  for (const entry of entries) {
+    // 平台名不寫死在這裡：照宣告的清單篩，manifest 自己再比對一次。
+    // 寫死的話，schema 加一個平台而這裡漏改，那個平台的產物會被默默跳過
+    const name = /^xaml-audit-([a-z0-9]+)-([1-9][0-9]*)$/.exec(entry.name);
+    if (name) {
+      found.push({
+        directory: join(root, entry.name), isDirectory: entry.isDirectory(),
+        platform: name[1], attempt: Number(name[2]),
+      });
+    }
+  }
+  return found;
+}
+
 function loadBatches(root, expected) {
   const platforms = new Set(expected.combinations.map(entry => entry.combination.platform));
   const keys = new Set(expected.combinations.map(entry => combinationKey(entry.combination)));
   const batches = new Map();
   const errors = [];
-  const entries = readdirSync(root, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name));
-  for (const entry of entries) {
-    // 平台名不寫死在這裡：下一行照宣告的清單篩，manifest 自己再比對一次。
-    // 寫死的話，schema 加一個平台而這裡漏改，那個平台的產物會被默默跳過
-    const name = /^xaml-audit-([a-z0-9]+)-([1-9][0-9]*)$/.exec(entry.name);
-    if (!name || !platforms.has(name[1])) continue;
-    const [, platform, attempt] = name;
+  for (const candidate of artifactCandidates(root)) {
+    if (candidate.platform !== undefined && !platforms.has(candidate.platform)) continue;
+    let platform = candidate.platform;
+    let attempt = candidate.attempt;
     try {
-      assertInput(entry.isDirectory(), 'artifact directory');
-      const directory = realpathSync(join(root, entry.name));
+      assertInput(candidate.isDirectory, 'artifact directory');
+      const directory = realpathSync(candidate.directory);
       const file = evidenceFile(directory, 'manifest.json');
       assertInput(file, 'manifest');
       const manifest = readJson(file, 'manifest');
-      validateManifest(manifest, platform, Number(attempt));
+      // 平放的那一份沒有名字可以對，身分只能由 manifest 自己說；對 runId、appCommit、
+      // 格式版本與工具指紋的核對照舊，少掉的只有「名字跟 manifest 講的一樣」這一道
+      if (platform === undefined) {
+        checkDefinition('platform', manifest?.platform, 'manifest.platform');
+        platform = manifest.platform;
+        attempt = manifest.attempt;
+        if (!platforms.has(platform)) continue;
+      }
+      validateManifest(manifest, platform, attempt);
       for (const combination of manifest.combinations) {
         const key = combinationKey(combination.combination);
         if (!keys.has(key)) continue;
@@ -147,7 +174,8 @@ function loadBatches(root, expected) {
       }
     } catch (error) {
       // Validation errors name fields. Filesystem errors can include untrusted paths.
-      errors.push({ platform, attempt: Number(attempt), message: `${platform} attempt ${attempt}: ${error.code ? 'artifact' : error.message}` });
+      const where = platform === undefined ? 'artifact' : `${platform} attempt ${attempt}`;
+      errors.push({ platform, attempt, message: `${where}: ${error.code ? 'artifact' : error.message}` });
     }
   }
   return { batches, errors };
@@ -175,11 +203,13 @@ function aggregate(expected, { batches, errors }) {
       });
     }
   }
-  const messages = errors.filter(error => expected.combinations.some(({ combination }) => {
-    if (combination.platform !== error.platform) return false;
-    const batch = selected.get(combinationKey(combination));
-    return !batch?.complete || batch.attempt <= error.attempt;
-  })).map(error => error.message);
+  // 連 manifest 都讀不出來的那一份沒有平台可以歸，一律照實說——不然畫面上只剩「缺測」，不說為什麼
+  const messages = errors.filter(error => error.platform === undefined
+    || expected.combinations.some(({ combination }) => {
+      if (combination.platform !== error.platform) return false;
+      const batch = selected.get(combinationKey(combination));
+      return !batch?.complete || batch.attempt <= error.attempt;
+    })).map(error => error.message);
   if (versions.size > 1) messages.push('tool versions or dirty states differ across selected batches');
   const totals = {
     issues: issues.size,

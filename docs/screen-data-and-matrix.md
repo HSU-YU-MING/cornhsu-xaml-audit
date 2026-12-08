@@ -38,7 +38,9 @@ node scripts/matrix.mjs manifest windows platform-results.json evidence
 
 將預期清單放在版本控制中。以 `scope` 命名本次驗收範圍，`combinations` 逐筆列出八個組合維度，並用 `tools` 為四支工具各填 `required` 或 `optional`。Windows 快速檢查只列 Windows。正式雙平台清單同時列 Windows 和 macOS。
 
-用 `needs` 等待平台工作，再用 `download-artifact` 下載同一 workflow run 的 `xaml-audit-*`，讓每份 artifact 保有自己的子目錄。彙整工作也需要同一個 `AUDIT_APP_COMMIT`，以及可讀取的 artifact 根目錄，即使該目錄是空的。
+用 `needs` 等待平台工作，再用 `download-artifact` 下載同一 workflow run 的 `xaml-audit-*`。彙整工作也需要同一個 `AUDIT_APP_COMMIT`，以及可讀取的 artifact 根目錄，即使該目錄是空的。
+
+⚠ `download-artifact` 只在**符合 pattern 的 artifact 有兩份以上**時才各給一個子目錄；只有一份符合時它把內容平放在 `path` 底下。只有一個平台交出東西，正是這個閘門最該答對的情況，所以彙整器兩種擺法都認得：平放的那一份身分由它自己的 `manifest.json` 說（`platform`、`attempt`），對 run、App、格式版本與工具指紋的核對照舊。
 
 ```bash
 node scripts/matrix.mjs aggregate expected.json artifacts summary

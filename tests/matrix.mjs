@@ -38,7 +38,7 @@ function expected(path, scope, combinations, optional = []) {
   });
 }
 
-function artifact(directory, platform, { attempt = 1, themes = ['light'], issue, missing, skipped, version } = {}) {
+function artifact(directory, platform, { attempt = 1, themes = ['light'], issue, missing, skipped, version, corrupt } = {}) {
   mkdirSync(directory, { recursive: true });
   const fingerprints = structuredClone(sample.fingerprint.tools);
   if (version) fingerprints.XamlFit.version = version;
@@ -64,6 +64,7 @@ function artifact(directory, platform, { attempt = 1, themes = ['light'], issue,
   const result = run(['manifest', platform, source, directory], attempt);
   assert.equal(result.status, 0, result.stderr);
   unlinkSync(source);
+  if (corrupt) writeFileSync(join(directory, 'manifest.json'), '{');
 }
 
 if (command === 'artifact') {
@@ -80,7 +81,8 @@ if (command === 'artifact') {
     mkdirSync(artifacts, { recursive: true });
     expected(plan, name, combinations, optional);
     for (const { platform, ...params } of options) {
-      artifact(join(artifacts, `xaml-audit-${platform}-${params.attempt ?? 1}`), platform, params);
+      // flat：download-artifact 只有一份符合 pattern 時的擺法，內容直接落在根目錄
+      artifact(params.flat ? artifacts : join(artifacts, `xaml-audit-${platform}-${params.attempt ?? 1}`), platform, params);
     }
     const result = run(['aggregate', plan, artifacts, output]);
     const summary = JSON.parse(readFileSync(join(output, 'matrix.json'), 'utf8'));
@@ -128,6 +130,21 @@ if (command === 'artifact') {
     assert.equal(result.status, 0);
     assert.equal(summary.rows.find(row => row.tool === 'XamlFit').status, 'optional');
   }, ['XamlFit']);
+  // 只有一個平台交出東西時，download-artifact 把那一份平放在根目錄。
+  // 認不得的話，那個平台真的量到的結果會被藏在「缺測」後面（CI 實跑過一次）
+  check('one-artifact-lands-flat', [windows, mac], [{ platform: 'windows', flat: true }], (result, summary) => {
+    assert.equal(result.status, 1);
+    assert.equal(summary.missing, 4);
+    assert.equal(summary.inputErrors, 0);
+    assert(summary.rows.filter(row => row.combination.platform === 'windows').every(row => row.status === 'pass'));
+  });
+  // 名字會當成 scope，照 runId 的規則：只能是英數與 . _ -
+  check('flat-artifact-cannot-be-read', [windows], [{ platform: 'windows', flat: true, corrupt: true }],
+    (result, summary) => {
+      assert.equal(result.status, 2);
+      assert.equal(summary.inputErrors, 1);
+      assert.match(result.stdout, /- artifact: manifest/);
+    });
   check('rerun-uses-one-complete-batch', [windows], [both[0],
     { platform: 'windows', attempt: 2, issue: 'XamlFit' },
     { platform: 'windows', attempt: 3, missing: 'XamlFit' },
