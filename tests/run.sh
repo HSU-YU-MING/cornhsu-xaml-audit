@@ -133,6 +133,17 @@ report XU_CONTRAST=failure XU_KEYS=failure XU_FIT=failure XU_A11Y=failure > /dev
 size=$(wc -c < "$RUNNER_TEMP/xaml-audit.md")
 ok 'four long ones fit in a comment' yes "$([ "$size" -lt 65000 ] && echo yes || echo "$size")"
 
+for trace in operation-complete operation-interrupted; do
+  output=$(node "$here/scripts/screen.mjs" "$here/samples/screens/$trace.json" 2>&1)
+  ok "screen CLI: $trace exits 0" 0 "$?"
+  ok "screen CLI: $trace is valid data" 'Screen data valid' "$output"
+done
+node -e 'const fs = require("node:fs"); const screen = JSON.parse(fs.readFileSync(process.argv[1])); screen.operation = null; fs.writeFileSync(process.argv[2], JSON.stringify(screen));' \
+  "$here/samples/screens/pass.json" "$tmp/bad-operation.json"
+output=$(node "$here/scripts/screen.mjs" "$tmp/bad-operation.json" 2>&1)
+ok 'screen CLI: null operation exits 2' 2 "$?"
+ok 'screen CLI: identifies invalid operation' 'Input error: operation' "$output"
+
 node "$here/tests/matrix.mjs" test "$tmp/matrix" || fail=$((fail + 1))
 
 if [ "${XU_SKIP_GIT_TESTS:-0}" = 1 ]; then

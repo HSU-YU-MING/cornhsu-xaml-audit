@@ -62,6 +62,31 @@ export function measuredText(measurement) {
   return measurement.text + (measurement.continuation ?? []).map(line => breaks[line.break] + line.text).join('');
 }
 
+function checkOperation({ state, steps, wait }) {
+  checkUnique(steps.map(step => step.id), 'operation.steps.id');
+  const waitSatisfied = wait => wait.state === 'observed' && wait.satisfied;
+  if (state === 'complete') {
+    assertInput(steps.length > 0 && waitSatisfied(wait), 'operation.complete');
+  }
+  for (const step of steps) {
+    const dialogAction = step.action === 'open-dialog' || step.action === 'close-dialog';
+    if (step.state === 'observed') {
+      assertInput(!dialogAction || Object.hasOwn(step, 'dialog'), 'operation.steps.dialog');
+      assertInput(step.action === 'navigate' || Object.hasOwn(step, 'target'), 'operation.steps.target');
+    }
+    const focus = [step.focusBefore, step.focusAfter];
+    for (const observation of focus) {
+      assertInput(!observation.capture || observation.capture.focusedControl === observation.focusedControl,
+        'operation.steps.focus.capture');
+    }
+    if (state === 'complete') {
+      assertInput(step.state === 'observed'
+        && focus.every(({ state }) => state === 'observed' || state === 'noFocus')
+        && (!step.wait || waitSatisfied(step.wait)), 'operation.complete');
+    }
+  }
+}
+
 export function readScreen(path) {
   const data = readJson(path, 'screen');
   assertInput(isObject(data), 'screen');
@@ -69,6 +94,7 @@ export function readScreen(path) {
   for (const [key, rule] of Object.entries(screenSchema.properties)) {
     assertInput(Object.hasOwn(data, key) ? matches(rule, data[key]) : !screenSchema.required.includes(key), key);
   }
+  if (data.operation) checkOperation(data.operation);
   checkUnique(data.fingerprint.inputs.map(input => input.path), 'fingerprint.inputs.path');
   checkUnique(data.controls.map(control => control.id), 'controls.id');
   for (const { text } of data.controls) {

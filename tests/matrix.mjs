@@ -38,7 +38,7 @@ function expected(path, scope, combinations, optional = []) {
   });
 }
 
-function artifact(directory, platform, { attempt = 1, themes = ['light'], issue, missing, skipped, version, corrupt } = {}) {
+function artifact(directory, platform, { attempt = 1, themes = ['light'], issue, missing, skipped, version, corrupt, operation } = {}) {
   mkdirSync(directory, { recursive: true });
   const fingerprints = structuredClone(sample.fingerprint.tools);
   if (version) fingerprints.XamlFit.version = version;
@@ -47,6 +47,7 @@ function artifact(directory, platform, { attempt = 1, themes = ['light'], issue,
     const screen = `${theme}-screen.json`;
     json(join(directory, screen), {
       ...sample, runId, combination: key, fingerprint: { ...sample.fingerprint, appCommit, tools: fingerprints },
+      ...(operation ? { operation } : {}),
     });
     return {
       combination: key, screen,
@@ -183,5 +184,97 @@ if (command === 'artifact') {
   assert.throws(() => readScreen(path), /^Error: controls$/);
   writeFileSync(path, '{');
   assert.throws(() => readScreen(path), /^Error: screen$/);
+  const complete = readScreen(new URL('operation-complete.json', samples));
+  const interrupted = readScreen(new URL('operation-interrupted.json', samples));
+  for (const screen of [complete, interrupted]) {
+    assert.equal(screen.combination.scenario, expectations.scenario);
+    for (const id of expectations.requiredControls) {
+      assert(screen.controls.some(control => control.id === id));
+    }
+  }
+  assert.equal(complete.operation.state, 'complete');
+  assert.deepEqual(complete.operation.steps.map(step => step.key), ['Enter', 'Tab', 'Escape']);
+  assert.deepEqual(complete.operation.steps.map(step => step.action), ['open-dialog', 'navigate', 'close-dialog']);
+  assert.equal(complete.operation.steps[0].dialog, complete.operation.steps[2].dialog);
+  assert.equal(complete.operation.steps[0].focusBefore.focusedControl,
+    complete.operation.steps[2].focusAfter.focusedControl);
+  for (const id of expectations.requiredControls) {
+    assert(complete.operation.steps.some(step => step.focusAfter.focusedControl === id));
+  }
+  const [open, failed] = interrupted.operation.steps;
+  assert.equal(interrupted.operation.state, 'incomplete');
+  assert.equal(open.state, 'observed');
+  assert.equal(failed.focusBefore.focusedControl, 'cancel');
+  assert.deepEqual(failed.focusAfter, { state: 'readFailed' });
+  assert(!Object.hasOwn(failed, 'succeeded'));
+  assert.equal(interrupted.operation.wait.elapsedMs, 250);
+
+  check('keyboard-operation-complete', [windows], [{ platform: 'windows', operation: complete.operation }],
+    (result, summary) => {
+      assert.equal(result.status, 0);
+      assert.equal(summary.rows.find(row => row.tool === 'XamlA11y').status, 'pass');
+    });
+  check('keyboard-operation-interrupted', [windows], [
+    { platform: 'windows', operation: interrupted.operation, skipped: 'XamlA11y' },
+  ], (result, summary) => {
+    assert.equal(result.status, 1);
+    assert.equal(summary.inputErrors, 0);
+    assert.equal(summary.rows.find(row => row.tool === 'XamlA11y').status, 'missing-measurement');
+  });
+  check('keyboard-operation-invalid', [windows], [
+    { platform: 'windows', operation: { ...interrupted.operation, state: 'complete' } },
+  ], (result, summary) => {
+    assert.equal(result.status, 2);
+    assert(summary.rows.every(row => row.status === 'input-error'));
+    assert.match(result.stdout, /invalid screen data/);
+  });
+
+  function invalidOperation(screen, change, field = 'operation') {
+    const invalid = structuredClone(screen);
+    change(invalid.operation);
+    json(path, invalid);
+    assert.throws(() => readScreen(path), { message: field });
+  }
+
+  invalidOperation(interrupted, op => { op.steps[1].succeeded = false; });
+  invalidOperation(interrupted, op => { op.steps[1].focusAfter.focusedControl = 'save'; });
+  invalidOperation(interrupted, op => { op.steps[1].focusAfter = null; });
+  invalidOperation(interrupted, op => { op.wait.satisfied = false; });
+  invalidOperation(interrupted, op => { op.policy = false; });
+  // 政策欄位要照名字擋掉，不能只是「沒定義」：未知欄位是刻意放過的（同版本可以加選填欄位），
+  // 所以必要節點清單只要沒被點名禁止，匯出端照樣塞得進來、哪天就有人去讀它。
+  invalidOperation(interrupted, op => { op.requiredNodes = ["save"]; });
+  invalidOperation(interrupted, op => { op.requiredControls = ["save"]; });
+  invalidOperation(interrupted, op => { op.requiredRules = { XamlA11y: [] }; });
+  for (const field of ["policy", "requiredNodes", "requiredControls", "requiredRules"]) {
+    const smuggled = structuredClone(interrupted);
+    smuggled[field] = ["save"];
+    json(path, smuggled);
+    assert.throws(() => readScreen(path), { message: field }, field);
+  }
+  invalidOperation(complete, op => { delete op.wait.condition; });
+  invalidOperation(complete, op => { op.wait.elapsedMs = -1; });
+  invalidOperation(complete, op => { op.wait.satisfied = false; }, 'operation.complete');
+  invalidOperation(complete, op => { op.steps[1].wait.satisfied = false; }, 'operation.complete');
+  invalidOperation(complete, op => { op.steps[1].focusAfter.state = 'notObserved'; });
+  invalidOperation(complete, op => { op.steps[1].focusAfter = { state: 'notObserved' }; }, 'operation.complete');
+  invalidOperation(complete, op => { op.steps[1].focusAfter.capture.screenshot = '../capture.png'; });
+  invalidOperation(complete, op => { op.steps[1].focusAfter.capture.focusedControl = 'cancel'; }, 'operation.steps.focus.capture');
+  invalidOperation(complete, op => { op.steps[0].id = op.steps[1].id; }, 'operation.steps.id');
+  invalidOperation(complete, op => { delete op.steps[0].dialog; }, 'operation.steps.dialog');
+  invalidOperation(complete, op => { delete op.steps[2].target; }, 'operation.steps.target');
+  invalidOperation(complete, op => { op.steps = []; }, 'operation.complete');
+
+  const observedFailure = structuredClone(complete);
+  observedFailure.operation.steps[1].succeeded = false;
+  observedFailure.operation.steps[1].focusAfter = { state: 'noFocus' };
+  json(path, observedFailure);
+  assert.equal(readScreen(path).operation.steps[1].succeeded, false);
+  const timeout = structuredClone(complete);
+  timeout.operation.state = 'incomplete';
+  timeout.operation.wait.satisfied = false;
+  json(path, timeout);
+  assert.equal(readScreen(path).operation.wait.satisfied, false);
+  console.log('ok keyboard operation evidence and input errors');
   console.log('ok shared screen samples and input errors');
 }

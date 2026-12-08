@@ -16,8 +16,22 @@ node scripts/screen.mjs samples/screens/pass.json
 | 1.4 | 字級、寬高與畫面尺寸使用裝置獨立單位。字重用 1–1000 整數。`text` 記原文首段，多行文字以 `continuation` 記實際換行種類及後續文字。`resolvedFontRuns` 按順序記錄實際家族及其所涵蓋的 UTF-16 長度，覆蓋整個字串（含換行）。XamlFit 可用原料與自己的度量表校準 `requiredWidth`。對比的選填色值使用 sRGB `#RRGGBB` 或含 alpha 的 `#RRGGBBAA`。 |
 | 1.5 | 無障礙資料分為 `observed`、`readFailed`、`notObserved`。`observed` 的空名稱是 `""`。有列入紀錄、尚未觀測的資源查找是 `Unknown`，實際查找失敗為 `NotFound`。 |
 | 1.6 | 有效的焦點觀測包含受測截圖與同條件的正向對照，後者須同時預期可見及實際可見。`wait` 記錄等待條件、耗時（毫秒）。焦點框未能從正向對照確認時，用 `readFailed` 表示此次量測無效。截圖路徑相對於證據目錄。 |
-| 1.7 | [三組樣本](../samples/screens) 及 [情境與各規則的預期](../samples/screens/expectations.json) 可供四支工具當回歸資料。樣本是合成資料，其中截圖路徑示範欄位用法。無法解碼、JSON 損壞、版本無法解讀或已知欄位無效時，讀取器回傳 2。相同格式版本可增添選填欄位，既有讀取器會略過未知欄位。 |
+| 1.7 | [五組樣本](../samples/screens) 及 [情境與各規則的預期](../samples/screens/expectations.json) 可供四支工具當回歸資料。樣本是合成資料，其中截圖路徑示範欄位用法。無法解碼、JSON 損壞、版本無法解讀或已知欄位無效時，讀取器回傳 2。相同格式版本可增添選填欄位，既有讀取器會略過未知欄位。 |
 | 1.8 | **待第二個產出端。** 需由 `ui_snap_hook` 產出同格式資料，並在同一已知 WPF 專案對上靜態掃描的 findings，才視為定稿。 |
+
+### 鍵盤操作紀錄
+
+選填的頂層 `operation` 記錄同一個 `combination.scenario` 下的一串鍵盤操作，沿用整份畫面資料的 `fingerprint`、`runId` 與格式版本 1。原有的快照仍可單獨使用。兩份合成樣本分別記錄[完整操作](../samples/screens/operation-complete.json)和[中途採集失敗](../samples/screens/operation-interrupted.json)。
+
+| 欄位 | 資料約定 |
+|---|---|
+| `state` | `complete` 表示預定序列已全部採集，且整串及各步已記錄的等待條件皆達成。資料中斷、焦點或結果缺測、等待失敗時用 `incomplete`，保留已採集的步驟。完整紀錄可以包含已確認的操作失敗。 |
+| `steps` | 依實際按鍵順序排列，每步含唯一的 `id`、按鍵或組合鍵 `key`（例如 `Shift+Tab`）與 `action`（`navigate`、`activate`、`open-dialog` 或 `close-dialog`）。完整紀錄至少有一步。 |
+| `steps[].state` | `observed` 要帶布林值 `succeeded`，在等待後確認動作未生效才填 `false`。已觀測的啟動、開啟及關閉動作要帶 `target`。開啟時指向開啟者，關閉時指向執行關閉動作的控制項或對話框。開啟與關閉也要帶 `dialog`，以同一個實例 ID 配對。結果為 `readFailed` 或 `notObserved` 時，省略 `succeeded`、`target` 和 `dialog`，仍可保留已知的焦點。 |
+| `steps[].focusBefore`、`steps[].focusAfter` | `observed` 要帶 `focusedControl`，選填的 `capture` 沿用 `focusCapture` 與相對路徑，並指向同一個控制項。若實際觀測到沒有焦點，用 `noFocus`。讀取失敗用 `readFailed`，沒採集用 `notObserved`，這三種狀態均省略控制項與截圖。對話框內的暫存控制項可只出現在軌跡裡。 |
+| `wait`、選填的 `steps[].wait` | 記錄整串或個別步驟的 `condition`。已觀測時填 `elapsedMs` 與布林值 `satisfied`，逾時可填 `false`。採集失敗時用 `readFailed`，保留實際等候時間並省略 `satisfied`。從未開始等待時用 `notObserved`，只保留條件。佈景動畫要等到穩定再取樣，焦點框的判讀仍須符合 1.6 的正向對照要求。 |
+
+必要節點由版本控制中的情境清單指定，例如樣本的 `expectations.json` 以 `requiredControls` 指定 `save`。若讓匯出器指定必要節點，漏掉一個節點就能讓可達性檢查通過。所以 `policy`、`requiredControls`、`requiredNodes`、`requiredRules` 這幾個名字在畫面資料裡**照名字擋掉**，頂層與 `operation` 都一樣：未知欄位是刻意放過的（同版本可以增添選填欄位），只是「沒定義」的話匯出端照樣塞得進來，哪天就有人去讀它。XamlA11y 用畫面上的無障礙名稱觀測判定 `recorded-missing-name`，用完整軌跡與情境清單判定 `task-node-unreachable`，並用配對的對話框開關及焦點觀測判定 `dialog-focus-not-restored`。樣本中的缺測有自己的預期結果。彙整器驗證畫面與軌跡格式，工具的判定仍由平台工作隨報告提交。
 
 ## 平台工作
 

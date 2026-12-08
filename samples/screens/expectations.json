@@ -20,8 +20,9 @@
       "text-fits"
     ],
     "XamlA11y": [
-      "accessible-name",
-      "visible-keyboard-focus"
+      "recorded-missing-name",
+      "task-node-unreachable",
+      "dialog-focus-not-restored"
     ]
   },
   "samples": {
@@ -29,22 +30,41 @@
       "text-contrast": "pass",
       "resource-key-resolves": "pass",
       "text-fits": "pass",
-      "accessible-name": "pass",
-      "visible-keyboard-focus": "pass"
+      "recorded-missing-name": "pass",
+      "task-node-unreachable": "missing-measurement",
+      "dialog-focus-not-restored": "missing-measurement"
     },
     "violation.json": {
       "text-contrast": "rule-violation",
       "resource-key-resolves": "rule-violation",
       "text-fits": "rule-violation",
-      "accessible-name": "rule-violation",
-      "visible-keyboard-focus": "rule-violation"
+      "recorded-missing-name": "rule-violation",
+      "task-node-unreachable": "missing-measurement",
+      "dialog-focus-not-restored": "missing-measurement"
     },
     "missing.json": {
       "text-contrast": "missing-measurement",
       "resource-key-resolves": "missing-measurement",
       "text-fits": "missing-measurement",
-      "accessible-name": "missing-measurement",
-      "visible-keyboard-focus": "missing-measurement"
+      "recorded-missing-name": "missing-measurement",
+      "task-node-unreachable": "missing-measurement",
+      "dialog-focus-not-restored": "missing-measurement"
+    },
+    "operation-complete.json": {
+      "text-contrast": "pass",
+      "resource-key-resolves": "pass",
+      "text-fits": "pass",
+      "recorded-missing-name": "pass",
+      "task-node-unreachable": "pass",
+      "dialog-focus-not-restored": "pass"
+    },
+    "operation-interrupted.json": {
+      "text-contrast": "pass",
+      "resource-key-resolves": "pass",
+      "text-fits": "pass",
+      "recorded-missing-name": "pass",
+      "task-node-unreachable": "missing-measurement",
+      "dialog-focus-not-restored": "missing-measurement"
     }
   }
 }
