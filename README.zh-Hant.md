@@ -4,6 +4,8 @@
 
 [English](README.md)
 
+自架 runner 須在 `PATH` 提供 Node.js 18 以上版本或 `jq`，供報告驗證使用。跨平台草案見[共用畫面資料與跨平台彙整](docs/screen-data-and-matrix.md)。
+
 ```yaml
 permissions:
   contents: read

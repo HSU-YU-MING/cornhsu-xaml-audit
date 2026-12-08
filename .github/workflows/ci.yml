@@ -26,6 +26,56 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/verify-pins.sh --online
 
+  # 用示範資料驗證平台各自上傳，最後一個 job 再下載並判定同一次執行。
+  matrix-evidence:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows, os: windows-latest }
+          - { platform: macos, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    env:
+      AUDIT_APP_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Write platform manifest and evidence
+        shell: bash
+        env:
+          AUDIT_PLATFORM: ${{ matrix.platform }}
+        run: node tests/matrix.mjs artifact "$RUNNER_TEMP/xaml-audit-evidence" "$AUDIT_PLATFORM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xaml-audit-${{ matrix.platform }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/xaml-audit-evidence
+          if-no-files-found: error
+
+  matrix-gate:
+    needs: matrix-evidence
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    env:
+      AUDIT_APP_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: mkdir -p "$RUNNER_TEMP/xaml-audit-artifacts"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: xaml-audit-*
+          path: ${{ runner.temp }}/xaml-audit-artifacts
+      - name: Check the expected combinations
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          node tests/matrix.mjs expected "$RUNNER_TEMP/xaml-audit-expected.json"
+          set +e
+          node scripts/matrix.mjs aggregate "$RUNNER_TEMP/xaml-audit-expected.json" "$RUNNER_TEMP/xaml-audit-artifacts" "$RUNNER_TEMP/xaml-audit-result"
+          result=$?
+          if [ -f "$RUNNER_TEMP/xaml-audit-result/matrix.md" ]; then
+            cat "$RUNNER_TEMP/xaml-audit-result/matrix.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$result"
+
   # 真的跑一次：四支都從 nuget.org 裝、用釘住的 Action。
   action:
     strategy:

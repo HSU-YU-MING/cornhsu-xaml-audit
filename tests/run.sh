@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# plan.sh、report.sh 與 bump.sh 的測試：不用網路、不用裝工具。bash tests/run.sh
+# 本機整合測試使用 Node.js，不用網路或安裝套件。XU_SKIP_GIT_TESTS=1 跳過需 Git 的 bump 案例。
 set -u
 here=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
@@ -50,7 +50,11 @@ for v in ROOT WORKDIR TOOLS CONTRAST_BASELINE KEYS_BASELINE FIT_BASELINE A11Y_BA
   hasnt "the value is not printed ($v)" '::error::x' "$(cat "$tmp/log")"
 done
 plan > /dev/null
-mkdir -p "$RUNNER_TEMP"; for t in xamlcontrast xamlkeys xamlfit xamla11y; do echo old > "$RUNNER_TEMP/$t-report.md"; done
+mkdir -p "$RUNNER_TEMP"
+for t in xamlcontrast xamlkeys xamlfit xamla11y; do
+  echo old > "$RUNNER_TEMP/$t-report.md"
+  echo old > "$RUNNER_TEMP/$t-report.json"
+done
 ( cd "$tmp/ws" && env XU_ROOT=. XU_WORKDIR=. XU_TOOLS=keys XU_FAIL_ON= XU_CONTRAST_BASELINE= XU_KEYS_BASELINE= XU_FIT_BASELINE= XU_A11Y_BASELINE= \
     XU_FIT_RESX= XU_FIT_METRICS= XU_FIT_EXPORT_FONTS= XU_COMMENT=true XU_UPLOAD_REPORT=true XU_SARIF=false XU_SHARE_STATS=true XU_PREFIX= \
     GITHUB_OUTPUT="$tmp/out" bash "$here/scripts/plan.sh" )
@@ -58,7 +62,8 @@ ok 'reports of an earlier call are gone' '' "$(ls "$RUNNER_TEMP")"
 
 # report：報告檔是 <工具>=<內容>，outcome 用 XU_*
 start() { rm -rf "$RUNNER_TEMP"; mkdir -p "$RUNNER_TEMP"; }
-md() { printf '## %s\n\n%s\n\nbody of %s\n' "$2" "$3" "$2" > "$RUNNER_TEMP/$1-report.md"; }
+json() { printf '{"findings":[]}\n' > "$RUNNER_TEMP/$1-report.json"; }
+md() { json "$1"; printf '## %s\n\n%s\n\nbody of %s\n' "$2" "$3" "$2" > "$RUNNER_TEMP/$1-report.md"; }
 report() { env XU_CONTRAST= XU_KEYS= XU_FIT= XU_A11Y= XU_FIT_NOTE= "$@" bash "$here/scripts/report.sh"; echo $?; }
 text() { cat "$RUNNER_TEMP/xaml-audit.md"; }
 four() { md xamlcontrast XamlContrast "PASS c"; md xamlkeys XamlKeys "PASS k"; md xamlfit XamlFit "PASS f"; md xamla11y XamlA11y "PASS a"; }
@@ -85,6 +90,24 @@ ok 'failed before its report' 1 "$(report XU_KEYS=failure)"
 has 'failed before its report: says so' '| XamlKeys | :warning: stopped before its report' "$(text)"
 start
 ok 'success without a report is not a pass' 1 "$(report XU_KEYS=success)"
+start; md xamlkeys XamlKeys 'PASS'; rm "$RUNNER_TEMP/xamlkeys-report.json"
+ok 'Markdown alone cannot pass' 1 "$(report XU_KEYS=success)"
+start; json xamlkeys
+ok 'structured report passes without Markdown' 0 "$(report XU_KEYS=success)"
+start; md xamlkeys XamlKeys 'PASS'; printf '{' > "$RUNNER_TEMP/xamlkeys-report.json"
+ok 'a broken structured report is not a pass' 1 "$(report XU_KEYS=success)"
+# 兩個驗報告的工具都沒有時，不能說成「它沒產出報告」——那會把人送去翻對的那一支的日誌
+start; four
+ok 'no way to validate is not a pass' 1 "$(report XU_KEYS=success XU_REPORT_READER=)"
+has 'no way to validate: says what to install' 'install Node.js 18+ or jq' "$(text)"
+if command -v jq > /dev/null; then
+  start; json xamlkeys
+  ok 'the jq fallback validates' 0 "$(report XU_KEYS=success XU_REPORT_READER=jq)"
+  start; md xamlkeys XamlKeys 'PASS'; printf '{' > "$RUNNER_TEMP/xamlkeys-report.json"
+  ok 'the jq fallback rejects a broken report' 1 "$(report XU_KEYS=success XU_REPORT_READER=jq)"
+else
+  echo 'Skipped the jq fallback tests (no jq here)'
+fi
 start; four
 ok 'cancelled is not a pass' 1 "$(report XU_KEYS=success XU_A11Y=cancelled)"
 start
@@ -92,7 +115,7 @@ ok 'nothing ran is not a pass' 1 "$(report)"
 start; md xamlkeys XamlKeys 'a | b'
 ok 'a bar in the result' 0 "$(report XU_KEYS=success)"
 has 'a bar in the result is escaped' '| XamlKeys | a \| b |' "$(text)"
-start; printf '## XamlKeys\r\n\r\nPASS k\r\n\r\n<details><summary>x</summary>\r\n\r\ny\r\n\r\n</details>\r\n' > "$RUNNER_TEMP/xamlkeys-report.md"
+start; json xamlkeys; printf '## XamlKeys\r\n\r\nPASS k\r\n\r\n<details><summary>x</summary>\r\n\r\ny\r\n\r\n</details>\r\n' > "$RUNNER_TEMP/xamlkeys-report.md"
 ok 'CRLF' 0 "$(report XU_KEYS=success)"
 hasnt 'CRLF: gone' $'\r' "$(text)"
 # 太長：截在整行、收好 details、其他支不受影響
@@ -110,6 +133,11 @@ report XU_CONTRAST=failure XU_KEYS=failure XU_FIT=failure XU_A11Y=failure > /dev
 size=$(wc -c < "$RUNNER_TEMP/xaml-audit.md")
 ok 'four long ones fit in a comment' yes "$([ "$size" -lt 65000 ] && echo yes || echo "$size")"
 
+node "$here/tests/matrix.mjs" test "$tmp/matrix" || fail=$((fail + 1))
+
+if [ "${XU_SKIP_GIT_TESTS:-0}" = 1 ]; then
+  echo 'Skipped Git-backed bump tests (XU_SKIP_GIT_TESTS=1)'
+else
 # bump：在複製品裡跑，不連網路
 bumped() { # 有沒有 tag 的版本
   rm -rf "$tmp/b"; mkdir -p "$tmp/b"
@@ -151,6 +179,7 @@ bumped
 now=$(sed -nE 's/.*cornhsu-xamlkeys@[0-9a-f]+ # v([0-9.]+).*/\1/p' "$tmp/b/action.yml")
 ok 'already there' 1 "$(bump XamlKeys "$now")"
 ok 'already there: nothing changed' '' "$(files)"
+fi
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
