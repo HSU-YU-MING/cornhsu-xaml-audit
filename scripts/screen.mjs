@@ -23,9 +23,10 @@ function matches(rule, value) {
   if (Object.hasOwn(rule, 'const') && value !== rule.const) return false;
   if (rule.enum && !rule.enum.includes(value)) return false;
   if (rule.oneOf && rule.oneOf.filter(variant => matches(variant, value)).length !== 1) return false;
-  if (rule.properties && (!isObject(value) || !(rule.required ?? []).every(key => Object.hasOwn(value, key))
-      || !Object.entries(rule.properties).every(([key, property]) =>
+  if (rule.required && (!isObject(value) || !rule.required.every(key => Object.hasOwn(value, key)))) return false;
+  if (rule.properties && (!isObject(value) || !Object.entries(rule.properties).every(([key, property]) =>
         !Object.hasOwn(value, key) || matches(property, value[key])))) return false;
+  if (rule.anyOf && !rule.anyOf.some(variant => matches(variant, value))) return false;
   switch (rule.type) {
     case 'array':
       return Array.isArray(value) && value.length >= (rule.minItems ?? 0)

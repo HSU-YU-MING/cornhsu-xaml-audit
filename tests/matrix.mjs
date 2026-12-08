@@ -178,6 +178,16 @@ if (command === 'artifact') {
   assert.throws(() => readScreen(path), /^Error: screenFormatVersion$/);
   json(path, { ...sample, controls: [{ ...sample.controls[0], ellipsisAllowed: true }] });
   assert.throws(() => readScreen(path), /^Error: controls$/);
+  // 產出端只量得到一部分是常態：顏色匯得出來，文字量測與無障礙還沒有人做。那份資料
+  // 照樣要讀得進來，缺的那幾段由各自的工具回「沒量到」—— 要求四段都在，等於逼第一個
+  // 產出端一次做完四件事，做不到就一個字都交不出來。
+  for (const section of ["text", "accessibility", "resourceLookups", "focus", "foreground", "background"]) {
+    json(path, { ...sample, controls: [{ id: "save", [section]: sample.controls[0][section] }] });
+    assert.equal(readScreen(path).controls[0].id, "save", section);
+  }
+  // 反過來，一段量測都沒有的控制項不能進來：它會讓彙整看起來有資料，實際上誰都判不了。
+  json(path, { ...sample, controls: [{ id: "save" }] });
+  assert.throws(() => readScreen(path), /^Error: controls$/, "只有 id");
   const unreliable = structuredClone(sample);
   unreliable.controls[0].focus.positiveControl.capture.indicatorVisible = false;
   json(path, unreliable);
