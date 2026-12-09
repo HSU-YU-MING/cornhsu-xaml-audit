@@ -157,10 +157,39 @@ if (command === 'artifact') {
 
   const expectations = JSON.parse(readFileSync(new URL('expectations.json', samples), 'utf8'));
   const rules = Object.values(expectations.requiredRules).flat().sort();
+  // 每條規則讀畫面資料的哪一段。這張表只用來擋一個方向的錯：**那一段整個不在**的時候，
+  // 預期不可能是 pass 或 rule-violation —— 工具沒有任何東西可以判。
+  // ⚠ 反過來不擋（有那一段卻預期 missing-measurement）：那是對的，而且常見 ——
+  // missing.json 的 accessibility 是 readFailed、operation-interrupted.json 的操作是
+  // incomplete，兩者都有那一段而誰都判不了。
+  const readsSection = {
+    'text-contrast': 'colourMeasurement',
+    'resource-key-resolves': 'resourceLookups',
+    'text-fits': 'text',
+    'recorded-missing-name': 'accessibility',
+    'task-node-unreachable': 'operation',
+    'dialog-focus-not-restored': 'operation',
+  };
+  assert.deepEqual(Object.keys(readsSection).sort(), rules, '新規則要說它讀哪一段');
   for (const [name, outcomes] of Object.entries(expectations.samples)) {
-    readScreen(new URL(name, samples));
+    const screen = readScreen(new URL(name, samples));
     assert.deepEqual(Object.keys(outcomes).sort(), rules);
+    for (const [rule, verdict] of Object.entries(outcomes)) {
+      const section = readsSection[rule];
+      const present = section === 'operation'
+        ? screen.operation !== undefined
+        : screen.controls.some(control => control[section] !== undefined);
+      if (!present) {
+        assert.equal(verdict, 'missing-measurement',
+          `${name} 沒有 ${section}，${rule} 的預期只能是 missing-measurement（現在是 ${verdict}）`);
+      }
+    }
   }
+  // ⚠ control.foreground／background 那一對**不算** text-contrast 量到了（第 1.4 條）：
+  // 它接受帶 alpha 的八位寫法，收到的人沒辦法知道合成過了沒有，而合成兩次跟不合成都會算出
+  // 一個看起來正常、實際是錯的對比值。所以上面那一格問的是 colourMeasurement，不是「有沒有顏色值」。
+  // 這條檢查是補回來的：那張表是第 1.10 條之前寫的，五個只帶舊欄位的樣本一路寫著 pass／
+  // rule-violation，直到 XamlContrast 真的寫了消費端才對出來。
   const path = join(root, 'screen.json');
   json(path, { ...sample, newOptionalField: 'added by a newer producer' });
   assert.equal(readScreen(path).runId, sample.runId);

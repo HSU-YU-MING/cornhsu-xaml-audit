@@ -27,6 +27,13 @@ node scripts/screen.mjs samples/screens/pass.json
 所以**收到這一對的消費端沒辦法知道它合成過了沒有**。合成兩次與不合成都會算出一個看起來很正常、實際上是錯的對比值，
 而這份格式的憲法是不猜。那一對因此只留著給既有樣本用，拿它評分一律當未解析。
 
+⚠ **`expectations.json` 的 `text-contrast` 一欄因此只有帶 `colourMeasurement` 的樣本有判定**，其餘五個
+（`pass`、`violation`、`colours-only`、`operation-complete`、`operation-interrupted`）一律 `missing-measurement`。
+那張表是第 1.10 條之前寫的，那時還沒有帶旗標的那一段，所以那五格一路寫著 `pass`／`rule-violation` ——
+**直到 XamlContrast 真的寫了消費端才對出來**（2026-12-09）。這就是「寫消費端」的用處：規格說的話與實作算得出來的
+東西對不上，只有真的有人去讀才會發現。`tests/matrix.mjs` 現在擋住這一類：某條規則讀的那一段整個不在的時候，
+預期只能是 `missing-measurement`。
+
 量出來的顏色走 `colourMeasurement`（第 1.10 條，見[樣本](../samples/screens/colours-measured.json)）。
 它把顏色值放在自己裡面，所以「量到了」與「有顏色值」是同一件事，由格式本身保證，不靠產出端自律：
 
