@@ -127,10 +127,13 @@ Markdown 的第 3 行只拿來填表格給人看。
   被 GitHub 取消（`runner_name` 空的、一個 step 都沒跑），CI 就紅了。**為了寫一份合成 JSON 去等 macOS 機器，
   等於讓紅燈取決於排不排得到。** 真的 mac 要等**有一支在 mac 上跑得起來的產出端**才有必要（現有那支是 WPF，只有 Windows）。
 
-還沒做的：**第二個獨立寫成的產出端**（1.8）。第一支是 XamlA11y 的 `uiaoracle export-screen`，
-2026-12-09 起六段全寫（accessibility、operation、focus、colourMeasurement、text、resourceLookups）。
-四支工具的新入口都已合併。
-**所以這份格式還是草案**，但草案**不擋發版**：`screenFormatVersion` 是 `const 1`、四支驗證器都實作 `const`，
+產出端：第一支是 XamlA11y 的 `uiaoracle export-screen`，2026-12-09 起六段全寫
+（accessibility、operation、focus、colourMeasurement、text、resourceLookups）。
+**第二支 2026-12-09 到位**：XamlFit 的 `prototype/CorpusRender`（`ScreenOut.cs`），只寫 `text` 那一段。
+四條驗收的證據都在（逐筆對照八筆全一致、跟靜態掃描未歸類為零），寫在
+`docs/跨平台開工指令.md` 的「第二個產出端：四條驗收的實際結果」。
+**還沒做的是拿真的 App 對一次** —— 那兩條過在固定案例上，而固定案例是為第一支寫的（1.7：合成資料）。
+**定稿與否是作者的決定**，所以這份格式還是草案；而草案**不擋發版**：`screenFormatVersion` 是 `const 1`、四支驗證器都實作 `const`，
 2026-12-09 實測把一份合格匯出檔的版本改成 2，四支全部拒收 exit 2（`invalid screenFormatVersion`）——
 認不得的格式讀不過、不會被誤讀，所以定稿擋的是「格式再改」，不是「工具出貨」。
 定稿條件**不綁 `ui_snap_hook`**：那支第一代的工具已經不在手邊，任何一支獨立寫成的匯出器都算（1.8）。
