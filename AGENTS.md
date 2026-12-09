@@ -103,6 +103,13 @@ Markdown 的第 3 行只拿來填表格給人看。
 - **`control.foreground`／`background` 那一對不要拿來評分。** 它接受帶 alpha 的八位寫法（第 1.4 條），
   收到的人沒辦法知道合成過了沒有，而合成兩次跟不合成都會算出一個看起來正常、實際是錯的對比值。
   它只留著給既有樣本用。那一對不能拿掉：同一個格式版本只能增添選填欄位（第 1.7 條）。
+  ⚠ **`expectations.json` 的 `text-contrast` 一欄曾經跟這條話相反**：只帶舊欄位的五個樣本寫著
+  `pass`／`rule-violation`，因為那張表是第 1.10 條之前寫的。2026-12-09 XamlContrast 寫了消費端才對出來，
+  五格都改成 `missing-measurement`。`tests/matrix.mjs` 現在用 `readsSection` 擋住這一類：某條規則讀的
+  那一段整個不在的時候，預期只能是 `missing-measurement`（**反方向不擋** —— 有那一段卻判不了很常見，
+  `missing.json` 的 `accessibility` 是 `readFailed`、`operation-interrupted.json` 的操作是 `incomplete`）。
+  ⚠ 這張表改了，兩個抄了副本的 repo（XamlContrast 的 `samples/shared-screens/`、
+  XamlA11y 的 `samples/shared-recordings/`）的漂移把關會紅到它們跟著換 —— 那是設計好的，不是故障。
 - **政策不進畫面資料。** schema 把 `policy`、`ellipsisAllowed`、`singleLine` 明文擋掉（`false`），
   省略與例外寫在 `samples/screens/expectations.json` 這種「這個 repo 說的預期」裡，由審查決定。
   讓產出端自己宣告例外，等於讓被量的人決定自己過不過。
