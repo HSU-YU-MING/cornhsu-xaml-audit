@@ -127,10 +127,19 @@ Markdown 的第 3 行只拿來填表格給人看。
   被 GitHub 取消（`runner_name` 空的、一個 step 都沒跑），CI 就紅了。**為了寫一份合成 JSON 去等 macOS 機器，
   等於讓紅燈取決於排不排得到。** 真的 mac 要等**有一支在 mac 上跑得起來的產出端**才有必要（現有那支是 WPF，只有 Windows）。
 
-還沒做的：**第二個獨立寫成的產出端**（1.8）。第一支是 XamlA11y 的 `uiaoracle export-screen`，
-2026-12-09 起六段全寫（accessibility、operation、focus、colourMeasurement、text、resourceLookups）。
-四支工具的新入口都已合併。
-**所以這份格式還是草案**，但草案**不擋發版**：`screenFormatVersion` 是 `const 1`、四支驗證器都實作 `const`，
+產出端：第一支是 XamlA11y 的 `uiaoracle export-screen`，2026-12-09 起六段全寫
+（accessibility、operation、focus、colourMeasurement、text、resourceLookups）。
+**第二支 2026-12-09 到位**：XamlFit 的 `prototype/CorpusRender`（`ScreenOut.cs`），只寫 `text` 那一段。
+四條驗收的證據都在（逐筆對照八筆全一致、跟靜態掃描未歸類為零），寫在
+`docs/跨平台開工指令.md` 的「第二個產出端：四條驗收的實際結果」。
+真的 App 也做了（Cornea，2026-12-09）：`UI/SetupGuideWindow.xaml` 六個按鈕每一個比對欄位全部一致，
+寬度有變化（115.7～24）所以分得出對齊是真的；未歸類 = 0，但要加第六種分類
+`not-a-control-in-the-recording`（靜態判 58 個文字位置、紀錄只有 20 個有 id 的控制項）。
+**`id` 怎麼得出來 2026-12-09 定了**：`id` = 控制項的 `x:Name`，要寫進情境清單的控制項專案就得給它名字。
+沒有名字的照舊匯出，但產出端各用自己的退路（`n<序號>` 對 `line<行號>`），兩種都會隨無關的編輯漂移，
+**情境清單不准依賴它**；兩支產出端現在都會數出並印出有幾個拿位置型 id（Cornea：61 個裡 32 個）。
+結構路徑與「拿文字當鍵」都試不通，理由寫在開工指令裡。範本長出來的控制項是明文例外（坑 78 的 `incomplete`）。
+**定稿與否是作者的決定**，所以這份格式還是草案；而草案**不擋發版**：`screenFormatVersion` 是 `const 1`、四支驗證器都實作 `const`，
 2026-12-09 實測把一份合格匯出檔的版本改成 2，四支全部拒收 exit 2（`invalid screenFormatVersion`）——
 認不得的格式讀不過、不會被誤讀，所以定稿擋的是「格式再改」，不是「工具出貨」。
 定稿條件**不綁 `ui_snap_hook`**：那支第一代的工具已經不在手邊，任何一支獨立寫成的匯出器都算（1.8）。
