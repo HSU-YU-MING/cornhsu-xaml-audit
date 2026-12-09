@@ -144,6 +144,25 @@ output=$(node "$here/scripts/screen.mjs" "$tmp/bad-operation.json" 2>&1)
 ok 'screen CLI: null operation exits 2' 2 "$?"
 ok 'screen CLI: identifies invalid operation' 'Input error: operation' "$output"
 
+# 合成顏色那一段：量到了就有顏色，讀不到就沒有地方塞值（坑 2 的同一條）
+output=$(node "$here/scripts/screen.mjs" "$here/samples/screens/colours-measured.json" 2>&1)
+ok 'screen CLI: colours-measured exits 0' 0 "$?"
+ok 'screen CLI: colours-measured is valid data' 'Screen data valid' "$output"
+colour() { # 改一個控制項的 colourMeasurement，印結束碼
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    const c = s.controls.find(c => c.id === process.argv[3]);
+    Object.assign(c.colourMeasurement, JSON.parse(process.argv[4]));
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/colours-measured.json" "$tmp/bad-colour.json" "$1" "$2"
+  node "$here/scripts/screen.mjs" "$tmp/bad-colour.json" > /dev/null 2>&1; echo $?
+}
+ok 'screen CLI: an unknown background has no place for a colour' 2 "$(colour hero '{"background":"#FFFFFF"}')"
+ok 'screen CLI: a failed read has no place for a sample' 2 "$(colour legend '{"sample":{"x":1,"y":1,"width":2,"height":2}}')"
+ok 'screen CLI: a measured colour must say it is composited' 2 "$(colour save '{"composited":false}')"
+ok 'screen CLI: a measured background must come from the text-hidden capture' 2 "$(colour save '{"backgroundFromTextHiddenCapture":false}')"
+ok 'screen CLI: a colour cannot carry alpha' 2 "$(colour save '{"foreground":"#20202080"}')"
+ok 'screen CLI: a measured colour pair is still read' 0 "$(colour save '{"foreground":"#010101"}')"
+
 node "$here/tests/matrix.mjs" test "$tmp/matrix" || fail=$((fail + 1))
 
 if [ "${XU_SKIP_GIT_TESTS:-0}" = 1 ]; then

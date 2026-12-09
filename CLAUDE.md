@@ -89,12 +89,20 @@ Markdown 的第 3 行只拿來填表格給人看。
 ## 跨平台彙整（草案）
 
 共用畫面資料格式在 `schemas/screen.schema.json`（`screenFormatVersion: 1`），讀取器 `scripts/screen.mjs`，
-三組樣本在 `samples/screens/`，怎麼接在 `docs/screen-data-and-matrix.md`。
+七組樣本在 `samples/screens/`，怎麼接在 `docs/screen-data-and-matrix.md`。
 `scripts/matrix.mjs aggregate` 先讀宣告的組合清單，再逐一核對結果，分**合格／規則違規／輸入錯誤／缺測／明訂選跑**五種，
 **問題數與缺測數同時顯示**。
 
 不要「修正」的幾個設計：
 
+- **量到的顏色與「有顏色值」是同一件事。** `colourMeasurement` 把 `foreground`／`background` 放在自己的
+  `oneOf` 變體裡（第 1.10 條）：`measured` 必填那兩個值，`backgroundNotUniform`／`runsDisagree`／`readFailed`
+  把它們擋成 `false`。不要為了「好讀」把顏色搬到 `colourMeasurement` 外面——搬出去之後就得靠 `if`/`then` 才擋得住，
+  而 `scripts/screen.mjs` 是手寫的驗證器，**它不認 `allOf`、`if`/`then`、`not`**，寫上去會被默默略過，
+  變成一條 schema 說了、沒人守的規則。
+- **`control.foreground`／`background` 那一對不要拿來評分。** 它接受帶 alpha 的八位寫法（第 1.4 條），
+  收到的人沒辦法知道合成過了沒有，而合成兩次跟不合成都會算出一個看起來正常、實際是錯的對比值。
+  它只留著給既有樣本用。那一對不能拿掉：同一個格式版本只能增添選填欄位（第 1.7 條）。
 - **政策不進畫面資料。** schema 把 `policy`、`ellipsisAllowed`、`singleLine` 明文擋掉（`false`），
   省略與例外寫在 `samples/screens/expectations.json` 這種「這個 repo 說的預期」裡，由審查決定。
   讓產出端自己宣告例外，等於讓被量的人決定自己過不過。
