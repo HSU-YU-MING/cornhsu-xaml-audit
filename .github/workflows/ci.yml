@@ -32,7 +32,7 @@ jobs:
   # 只有 platform 這個標籤是 macos。2026-12-08 原本用 macos-latest：排了 15 分鐘沒排到機器、
   # 被 GitHub 取消（runner_name 空的、一個 step 都沒跑），整份 CI 因此變紅。
   # 為了寫一份合成 JSON 去等 macOS 機器，等於讓 CI 的紅燈取決於排不排得到——真的 mac 要等
-  # ui_snap_hook 那個產出端存在（開工指令 1.8），那時候才有東西非 mac 不可。
+  # 有一支在 mac 上跑得起來的產出端存在，那時候才有東西非 mac 不可（現有那支是 WPF，只有 Windows）。
   matrix-evidence:
     strategy:
       fail-fast: false
