@@ -34,6 +34,28 @@ node scripts/screen.mjs samples/screens/pass.json
 東西對不上，只有真的有人去讀才會發現。`tests/matrix.mjs` 現在擋住這一類：某條規則讀的那一段整個不在的時候，
 預期只能是 `missing-measurement`。
 
+⚠ **`text-fits` 一欄後來踩到同一類，但形狀不一樣**（2026-12-10）。`pass`、`operation-complete`、
+`operation-interrupted` 三格原本寫 `pass`，而那個答案**兩條路都拿不到**：
+
+- 這三個樣本的 `text.requiredWidth` 是手寫的整數 `146`，而 XamlFit **不採信匯出端的數字，自己用字型度量
+  重算一次再對帳**。拿真的 Segoe UI 度量重算是 **143.94**，差 2.06 px，遠超它預設的 0.5 容差 ——
+  判定是 `measurement-disagrees`，整份報告 exit 3。
+- 沒有度量檔的時候也一樣判不了：那條路走 `unverified-fit`，0 decided，還是 exit 3。
+
+所以那三格改成 `missing-measurement`。**這跟上面那一條不同的地方是：那一段並沒有缺**（`text` 三個樣本都有），
+所以 `tests/matrix.mjs` 的 `readsSection` 結構上抓不到它 —— 守住它的是 XamlFit 自己那兩個案例
+（`Every_shared_sample_gets_the_verdict_recorded_here`，以及直接讀這張表的那一案）。
+
+⚠ **`violation.json` 的 `rule-violation` 不要跟著改。** 那一格靠的是 `text.clipped: true` ——
+**觀測到的事實**，不必重算就能報，所以沒有度量檔也判得出來（實測 exit 1）。
+「匯出端說裝不下」與「匯出端說裝得下」不是同一種話：前者是它看到的，後者要消費端自己確認。
+這就是憲法第 2 條（「工具沒看到」與「看到了沒問題」必須分得開）長在資料上的樣子。
+（它在**有**度量檔時會先撞上數字不合而 exit 3；表寫的是沒有度量檔那條路拿得到的答案。）
+
+要讓共用樣本真的走完 XamlFit 的判定，上游得讓那些寬度**重算得出來** —— 附一份合成字型的度量檔，
+或改成真的量出來的數字。兩條都不做：前者會把一支工具專屬的度量檔放進共用樣本，後者的數字綁在
+某一台機器的字型版本上，換一台就重算不出來。**寧可那一欄誠實地空著。**
+
 量出來的顏色走 `colourMeasurement`（第 1.10 條，見[樣本](../samples/screens/colours-measured.json)）。
 它把顏色值放在自己裡面，所以「量到了」與「有顏色值」是同一件事，由格式本身保證，不靠產出端自律：
 
