@@ -47,15 +47,28 @@ if git rev-parse -q --verify "refs/tags/v$latest" > /dev/null; then
   if [ -n "$minor" ]; then next="$a.$((b + 1)).0"; else next="$a.$b.$((c + 1))"; fi
 fi
 line="- [$tool $ver](https://github.com/$repo/releases/tag/v$ver)."
-awk -v old="$latest" -v next_="$next" -v day="$(date +%F)" -v line="$line" '
-  !done && index($0, "## [" old "]") == 1 {
-    print "## [" next_ "] - " day; print ""; print line
-    done = 1
-    if (next_ == old) next          # 併進還沒發的那一版：原本的標題不要
-    print ""
-  }
-  { print }
-' CHANGELOG.md > CHANGELOG.md.tmp && rewrite CHANGELOG.md
+# ⚠ `## [Unreleased]` 要被**換成**新版號，不是在它底下再插一個標題 —— 那會讓整段還沒發的
+#   說明被孤立在新版本上面，讀起來像是上一版的。這個 repo 2026-12-10 真的有過那一段。
+if grep -q '^## \[Unreleased\]' CHANGELOG.md; then
+  awk -v next_="$next" -v day="$(date +%F)" -v line="$line" '
+    !done && $0 == "## [Unreleased]" {
+      print "## [" next_ "] - " day; print ""; print line
+      done = 1
+      next
+    }
+    { print }
+  ' CHANGELOG.md > CHANGELOG.md.tmp && rewrite CHANGELOG.md
+else
+  awk -v old="$latest" -v next_="$next" -v day="$(date +%F)" -v line="$line" '
+    !done && index($0, "## [" old "]") == 1 {
+      print "## [" next_ "] - " day; print ""; print line
+      done = 1
+      if (next_ == old) next          # 併進還沒發的那一版：原本的標題不要
+      print ""
+    }
+    { print }
+  ' CHANGELOG.md > CHANGELOG.md.tmp && rewrite CHANGELOG.md
+fi
 # 併進同一版時，新的一行和原本的清單中間不要空行
 if [ "$next" = "$latest" ]; then
   awk -v line="$line" 'prev == line && $0 == "" { prev = ""; next } { print; prev = $0 }' CHANGELOG.md > CHANGELOG.md.tmp && rewrite CHANGELOG.md
