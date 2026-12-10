@@ -108,6 +108,18 @@ Markdown 的第 3 行只拿來填表格給人看。
   五格都改成 `missing-measurement`。`tests/matrix.mjs` 現在用 `readsSection` 擋住這一類：某條規則讀的
   那一段整個不在的時候，預期只能是 `missing-measurement`（**反方向不擋** —— 有那一段卻判不了很常見，
   `missing.json` 的 `accessibility` 是 `readFailed`、`operation-interrupted.json` 的操作是 `incomplete`）。
+- **`expectations.json` 的 `text-fits` 三格同樣改過，但原因不是「那一段缺了」。**（2026-12-10）
+  `pass`／`operation-complete`／`operation-interrupted` 原本寫 `pass`，實際上拿不到：樣本的
+  `text.requiredWidth` 是手寫的 `146`，而 XamlFit **自己用字型度量重算再對帳**，真的 Segoe UI 重算是
+  `143.94`（差 2.06 px，容差 0.5）→ `measurement-disagrees` → exit 3；沒有度量檔則走 `unverified-fit`，
+  0 decided，照樣 exit 3。三格已改成 `missing-measurement`。
+  ⚠ **`readsSection` 抓不到這一類**：`text-fits` 讀的 `text` 那一段三個樣本都有，缺的是「重算得出來的數字」。
+  擋它的是 XamlFit 自己的兩個案例，不是這個 repo 的檢查。
+  ⚠ **`violation.json` 的 `rule-violation` 不要跟著改**：它靠 `text.clipped: true`，那是觀測到的事實，
+  不必重算就能報（沒有度量檔實測 exit 1）。匯出端說「裝不下」可以採信，說「裝得下」要消費端自己確認 ——
+  第 2 條憲法長在資料上就是這個樣子。
+  要讓那一欄真的有判定，上游得讓寬度重算得出來（合成字型的度量檔，或真量出來的數字）；兩條都刻意不做：
+  一條會把工具專屬的檔案塞進共用樣本，一條會把樣本綁在某台機器的字型版本上。
   ⚠ 這張表改了，兩個抄了副本的 repo（XamlContrast 的 `samples/shared-screens/`、
   XamlA11y 的 `samples/shared-recordings/`）的漂移把關會紅到它們跟著換 —— 那是設計好的，不是故障。
 - **政策不進畫面資料。** schema 把 `policy`、`ellipsisAllowed`、`singleLine` 明文擋掉（`false`），
