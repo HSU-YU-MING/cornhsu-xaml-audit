@@ -2,19 +2,25 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-15
 
-### Release notes for whoever ships this — delete this section at release time
+- [XamlFit 0.14.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.14.0).
+- [XamlKeys 0.5.0](https://github.com/HSU-YU-MING/cornhsu-xamlkeys/releases/tag/v0.5.0).
+- [XamlA11y 0.2.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.2.0).
+- [XamlContrast 2.0.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.0.0).
 
-`bump.sh` turns the heading above into the version number, so anything left here ships as if it
-described the release. These two notes do not.
-
-- **Bump with `--minor`.** On a self-hosted runner without Node.js 18+ or `jq` the action now
-  reports every tool as `report not validated` and exits 1, where 0.1.2 would have passed. That is
-  a new requirement on the runner, not a patch.
-- **No tool version moved yet.** Everything below is this repository's own work. The cross-platform
-  round in the four tools is merged but unreleased, so `scripts/bump.sh` has to run once each of
-  them ships, and the versions it writes belong in the same release as this section.
+### Upgrading
+- **A self-hosted runner now needs Node.js 18+ and `jq`.** Without either, the action reports every
+  tool as `report not validated` and exits 1, where 0.1.2 would have passed. GitHub's own hosted
+  runners have both, so this only affects self-hosted ones — and it errs toward refusing to speak
+  rather than toward a green light it cannot justify.
+- **All four tools moved in this release**, so each one's own Upgrading note applies as well; the
+  links above go to them. The two that changed what they find are
+  [XamlContrast 2.0.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.0.0)
+  (a major: `.axaml` is audited now, and in a repository whose majority dialect is not WPF the WPF
+  files are named instead of audited — a pair count can drop) and
+  [XamlA11y 0.2.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.2.0)
+  (a `mouse-only` false alarm is gone, so a `fail` can disappear from your report).
 
 ### Added
 - **The scenario list has a schema** — [`schemas/scenario.schema.json`](schemas/scenario.schema.json),
@@ -172,6 +178,13 @@ described the release. These two notes do not.
     data.
 
 ### Docs
+- **Both READMEs say which frameworks each tool reads**, in one table, with the files that are found
+  and named rather than audited. The four tools each say this in their own `--rules`, but the thing
+  this repository is for — running all four together — had no page that answered it, so the only way
+  to learn that XamlFit names an Avalonia file while XamlContrast audits it was to run both and
+  compare. The table is read off the four shipped tools' own `--rules` output, not written from
+  memory, and it records the two decided cases (XamlContrast audits one dialect per run; XamlFit
+  will not add .NET MAUI) so they do not read as a backlog.
 - **What finalises the format no longer hangs on a tool nobody has.** 0.1.2's §1.8 bound it to
   `ui_snap_hook`, a first-generation exporter that is not on this machine. Any independently written
   exporter that **can export from a WPF project itself** counts — the "against the static findings"

@@ -14,29 +14,57 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.1.2
+  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.2.0
     with:
       root: src
 ```
 
 | 工具 | 問的問題 | 版本 |
 |---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 1.11.1 |
-| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | 找不找得到（資源鍵） | 0.4.1 |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.13.1 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.1.0 |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 2.0.0 |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | 找不找得到（資源鍵） | 0.5.0 |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.14.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.2.0 |
 
 這個 repo 自己不檢查任何東西：依序跑四支自己的 Action（版本就是上面那些），把報告合成一則留言。
 釘這個 Action 的一個 tag，就等於釘住四支。每一支照樣把問題標在那一行；前一支紅了，後面的照跑；最後只要有一支沒過就擋。
+
+
+## 每一支讀得懂哪些框架
+
+四支都同時掃 `.xaml` 與 `.axaml`，所以 Avalonia 專案不會得到「0 個 XAML 檔」這種答案 ——
+那句話跟「你把路徑指錯了」長得一模一樣。差別在掃到之後怎麼處理。
+
+| 工具 | 讀得懂 | 找到、點名、不稽核 |
+|---|---|---|
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia | .NET MAUI、Xamarin.Forms |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | WinUI／UWP、Avalonia、.NET MAUI、Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI／UWP、Avalonia、.NET MAUI、Xamarin.Forms |
+
+**「點名、不稽核」是一種結果，不是報告裡的一個缺口。** 那些檔案會被逐一列出來，
+所以「這個我們沒看」永遠不會被讀成「我們看過了，沒問題」。
+
+四支讀得不一樣多，不是因為有人偷懶。**XamlKeys 五種全讀**，是因為「一個資源鍵怎麼解析」
+的規則就寫在 XAML 裡面 —— 不用開視窗、不用算版面、不用讀像素。另外三支各自依賴某個
+對著真的 WPF 量出來的東西：XamlContrast 靠「這個方言怎麼解析樣式與主題」、XamlFit 靠
+視窗外框的尺寸與字型寬度表、XamlA11y 靠 UI Automation 與螢幕閱讀器實際念出來的話。
+**宣稱支援一個沒實查過的框架，比不支援還糟。**
+
+其中兩件是決定，不是待辦。**XamlContrast 一次只稽核一種方言** —— 檔案多的那一種贏、
+平手歸 WPF，混合的 repo 用 config 的 `"dialect"` 明講。**XamlFit 明文不加 .NET MAUI**：
+同一份 XAML 在那裡每個平台量出來都不一樣，所以「這段字裝不裝得下」根本沒有單一答案。
+
+每一支的 `--rules` 都會印出它自己這一段，連理由一起。
 
 ## 既有的專案
 
 第一次跑，每一支都會有東西要報。各記一份 baseline 放進 repo，之後只擋新增的：
 
 ```bash
-dotnet tool install -g Cornhsu.XamlContrast --version 1.11.1 && xamlcontrast src --write-baseline contrast-baseline.json
-dotnet tool install -g Cornhsu.XamlKeys --version 0.4.1      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.1.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlContrast --version 2.0.0 && xamlcontrast src --write-baseline contrast-baseline.json
+dotnet tool install -g Cornhsu.XamlKeys --version 0.5.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.2.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml

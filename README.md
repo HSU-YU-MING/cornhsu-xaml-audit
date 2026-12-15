@@ -14,30 +14,59 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.1.2
+  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.2.0
     with:
       root: src
 ```
 
 | Tool | Asks | Version |
 |---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 1.11.1 |
-| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.4.1 |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.13.1 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.1.0 |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.0.0 |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.5.0 |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.14.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.2.0 |
 
 This repository checks nothing itself: it runs the four tools' own actions, at the versions above, and puts their reports
 into one comment. Pinning a tag of this action pins all four. Each tool marks its findings on the lines, and every one of them
 runs even when an earlier one failed. The job fails at the end when any of them did.
+
+
+## Which frameworks each tool reads
+
+All four scan both `.xaml` and `.axaml`, so an Avalonia project never comes back as "0 XAML files" — which
+would read exactly like "you pointed me at the wrong folder". What differs is what happens next.
+
+| Tool | Reads | Found, named, not audited |
+|---|---|---|
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia | .NET MAUI, Xamarin.Forms |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF, WinUI/UWP, Avalonia, Xamarin.Forms, .NET MAUI | — |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
+
+**"Named, not audited" is a result, not a gap in the report.** Those files are listed one by one, so that
+"we did not look at this" can never be mistaken for "we looked and it was fine".
+
+The spread is not uneven effort. **XamlKeys reads all five** because a resource key is resolved by rules it can
+read out of the XAML itself — no window, no layout, no pixels. The others each depend on something measured
+against real WPF: XamlContrast on how a dialect resolves styles and themes, XamlFit on chrome sizes and font
+metrics, XamlA11y on UI Automation and what a screen reader actually says. Claiming a framework without
+measuring it is worse than not supporting it.
+
+Two of those are decided rather than pending. **XamlContrast audits one dialect per run** — the dialect with
+more files wins, a tie goes to WPF, and `"dialect"` in its config settles a mixed repository. **XamlFit will
+not add .NET MAUI at all**: the same XAML measures differently per platform there, so "does this text fit" has
+no single answer to give.
+
+Each tool's own `--rules` prints this for that tool, with its reasoning.
 
 ## An existing project
 
 Every tool has problems to report on its first run. Write a baseline for each, commit the files, and only new problems fail:
 
 ```bash
-dotnet tool install -g Cornhsu.XamlContrast --version 1.11.1 && xamlcontrast src --write-baseline contrast-baseline.json
-dotnet tool install -g Cornhsu.XamlKeys --version 0.4.1      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.1.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlContrast --version 2.0.0 && xamlcontrast src --write-baseline contrast-baseline.json
+dotnet tool install -g Cornhsu.XamlKeys --version 0.5.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.2.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml
