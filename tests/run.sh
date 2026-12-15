@@ -163,6 +163,39 @@ ok 'screen CLI: a measured background must come from the text-hidden capture' 2 
 ok 'screen CLI: a colour cannot carry alpha' 2 "$(colour save '{"foreground":"#20202080"}')"
 ok 'screen CLI: a measured colour pair is still read' 0 "$(colour save '{"foreground":"#010101"}')"
 
+# 情境清單：政策住在版控裡，而「政策不進執行資料」那一條要兩邊一起守
+output=$(node "$here/scripts/scenario.mjs" "$here/samples/screens/expectations.json" 2>&1)
+ok 'scenario CLI: the sample list exits 0' 0 "$?"
+ok 'scenario CLI: the sample list is valid' 'Scenario list valid' "$output"
+scenario() { # 改情境清單一格，印結束碼
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    const patch = JSON.parse(process.argv[3]);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === null) delete s[key]; else s[key] = value;
+    }
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/expectations.json" "$tmp/bad-scenario.json" "$1"
+  node "$here/scripts/scenario.mjs" "$tmp/bad-scenario.json" > /dev/null 2>&1; echo $?
+}
+ok 'scenario CLI: a list with no version is refused' 2 "$(scenario '{"scenarioFormatVersion":null}')"
+ok 'scenario CLI: a version it does not know is refused' 2 "$(scenario '{"scenarioFormatVersion":2}')"
+ok 'scenario CLI: a contrast policy it does not know is refused' 2 "$(scenario '{"controls":{"save":{"textContrast":"exempt"}}}')"
+# ⚠ 打錯的政策鍵要吵，不可以當成沒寫：審查者核准的豁免被默默丟掉 = 關不掉的假警報
+ok 'scenario CLI: a misspelled policy key is refused' 2 "$(scenario '{"controls":{"save":{"textContrst":"non-text"}}}')"
+ok 'scenario CLI: a positional control id is refused' 2 "$(scenario '{"requiredControls":["n7!"]}')"
+ok 'scenario CLI: the same control named twice is refused' 2 "$(scenario '{"requiredControls":["save","save"]}')"
+ok 'scenario CLI: every policy value this version knows is accepted' 0 "$(scenario '{"controls":{"save":{"textContrast":"exempt-logotype"},"hero":{"textContrast":"non-text"},"legend":{"textContrast":"exempt-inactive"},"a":{"textContrast":"exempt-decorative"}}}')"
+# ⚠ 反方向：政策寫進畫面資料要被擋掉（開工指令 1.2），不然匯出端自己就能關掉守門
+policy_in_data() {
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    s.controls[0][process.argv[3]] = JSON.parse(process.argv[4]);
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/pass.json" "$tmp/policy-in-data.json" "$1" "$2"
+  node "$here/scripts/screen.mjs" "$tmp/policy-in-data.json" > /dev/null 2>&1; echo $?
+}
+ok 'screen CLI: a recording cannot declare its own contrast exemption' 2 "$(policy_in_data textContrast '"exempt-decorative"')"
+ok 'screen CLI: a recording cannot declare ellipsisAllowed' 2 "$(policy_in_data ellipsisAllowed true)"
+
 node "$here/tests/matrix.mjs" test "$tmp/matrix" || fail=$((fail + 1))
 
 if [ "${XU_SKIP_GIT_TESTS:-0}" = 1 ]; then

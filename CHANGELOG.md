@@ -17,6 +17,71 @@ described the release. These two notes do not.
   them ships, and the versions it writes belong in the same release as this section.
 
 ### Added
+- **The scenario list has a schema** — [`schemas/scenario.schema.json`](schemas/scenario.schema.json),
+  `scenarioFormatVersion` 1, with a reader (`node scripts/scenario.mjs <file>`). §1.2 has always said
+  policy lives in version control rather than in the recording, but until now the file it lives in had
+  only prose behind it: each of the four consumers hand-picked the keys it wanted, and a misspelled
+  policy key was silently ignored in every one of them.
+
+  - ⚠ **Validating against the schema is not sufficient, and that is not laziness.** None of the five
+    validators (this one and the four hand-written C# copies) implements `additionalProperties` or
+    `patternProperties`, and the keys of `controls` and `samples` are arbitrary — control ids and
+    sample filenames. So those two sections' shapes, and the rejection of unknown keys, are checked in
+    code. A keyword written into a schema here does not fail; it does nothing.
+  - ⚠ **The version field is required from the first version, deliberately.** An optional version field
+    is one no consumer can rely on, and a consumer that cannot recognise a version misreads the file
+    instead of refusing it.
+  - ⚠ **A misspelled policy key is an input error, not an absent field.** Erring strict is not harmless
+    here: a reviewer approved an exemption and the gate fires anyway, which is a false alarm nobody can
+    turn off — and that kind of gate gets switched off (constitution 4).
+
+- **`controls[id].textContrast`** in the scenario list: `required`, `non-text`, `exempt-inactive`,
+  `exempt-decorative` or `exempt-logotype`, defaulting — absent file, absent control or absent field —
+  to `required`, so no omission can open a gate.
+
+  This fills the hole XamlContrast has had no way to talk about in the measured entry. That entry gets
+  pixels and a control id, so unlike the static entry it cannot tell an icon glyph from text, cannot see
+  a disabled-state trigger, and cannot see a suppression comment: **the exemptions the static entry
+  honours have nowhere to be written.** Measured on two real apps, 37 and 20 pairs per project are
+  exempt today through disabled-state triggers alone, and every one of those becomes a hard fail when
+  the same screen is graded through the measured entry.
+
+  - ⚠ **The three exemptions are deliberately not collapsed into one `exempt`.** The action is
+    identical — do nothing — but the credibility is not, and pull-request review is the only thing
+    enforcing any of this. `exempt-logotype` on a brand wordmark is believable; `exempt-decorative` on
+    a button label should be stopped.
+  - ⚠ **The same key is `false` in the screen data**, alongside `policy`, `ellipsisAllowed` and
+    `singleLine`. Policy that can be written into the recording lets the thing being measured switch
+    off its own gate. There is a test in each direction.
+  - ⚠ **The XamlKeys half is deliberately not done.** "May this key be absent?" has no field in this
+    version, and that is not an oversight. That tool's own rule is that a measured lookup failure has
+    exactly one level, and a fallback value on screen is not a mitigation — adding an exemption field
+    from upstream would overrule it. No corpus project and no sample needs one. **No field without
+    evidence** (constitution 3). The four-tool work list had this paired with the contrast field as
+    "the same blocker"; that was wrong.
+
+- **`text.availableHeight`** (optional) in the screen format: the real vertical counterpart of
+  `actualWidth` — the intersection of the ancestors' bounds, measured upward. The measured entry cannot
+  judge anything vertical without it. Corpus: of 3824 elements with `TextWrapping=Wrap`, only 91 take
+  their height bound from the element's own declaration, while 582 take it from a fixed-height grid row
+  in the same file. A producer that cannot establish it omits the field; **a consumer that needs it and
+  does not find it must say so rather than fall back to `actualHeight`**, which is the text's own height
+  and would always read as "it fits".
+
+### Changed
+- **The schema now carries `description` on the text width and height fields**, which had none.
+  `actualWidth` and `actualHeight` look like a symmetric pair and are not: `actualWidth` is how wide the
+  text can actually be seen (the ancestors' intersection — not the element's own width, which can
+  overflow, and not the slot the layout gave it, which is the panel's width), while `actualHeight` is
+  the laid-out height of the text itself, so `lineCount` × line height equals it by identity. Both
+  producers needed a paragraph of comment to get this right, the first got it wrong twice, and the
+  second's comment records that "five of the eight cases happen to agree, so getting it wrong is
+  invisible". A field whose name misleads has to say so where it is read.
+- **One JSON Schema keyword interpreter, not two** (`matchesIn` in `scripts/screen.mjs`): the scenario
+  reader takes the schema as a parameter rather than carrying a copy. A second copy would drift, and the
+  half that drifted would go on reporting "valid".
+
+### Added
 - **A shared screen data format** — [`schemas/screen.schema.json`](schemas/screen.schema.json),
   `screenFormatVersion` 1, with a reader (`node scripts/screen.mjs <file>`), seven synthetic samples
   and an answer card (`samples/screens/expectations.json`). It is what a running app exports about
