@@ -16,10 +16,18 @@ export function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-// Implements the JSON Schema keywords used by screen.schema.json.
-function matches(rule, value) {
+// Implements the JSON Schema keywords used by this repository's schemas.
+//
+// ⚠ schema is a parameter so that scenario.schema.json reuses this one interpreter.
+// A second copy would drift, and the half that drifted would go on reporting 「valid」.
+// ⚠ Keywords NOT implemented here are silently skipped, additionalProperties and
+// patternProperties among them: writing one into a schema does not fail, it just does
+// nothing. Adding one to a schema means adding it to all five validators (this one and
+// the four hand-written C# copies) in the same change.
+export function matchesIn(schema, rule, value) {
+  const matches = (rule, value) => matchesIn(schema, rule, value);
   if (rule === false) return false;
-  if (rule.$ref && !matches(screenSchema.$defs[rule.$ref.split('/').at(-1)], value)) return false;
+  if (rule.$ref && !matches(schema.$defs[rule.$ref.split('/').at(-1)], value)) return false;
   if (Object.hasOwn(rule, 'const') && value !== rule.const) return false;
   if (rule.enum && !rule.enum.includes(value)) return false;
   if (rule.oneOf && rule.oneOf.filter(variant => matches(variant, value)).length !== 1) return false;
@@ -44,6 +52,10 @@ function matches(rule, value) {
     default:
       return true;
   }
+}
+
+function matches(rule, value) {
+  return matchesIn(screenSchema, rule, value);
 }
 
 export function assertInput(condition, field) {
