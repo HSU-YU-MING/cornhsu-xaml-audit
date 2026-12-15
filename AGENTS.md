@@ -120,14 +120,20 @@ Markdown 的第 3 行只拿來填表格給人看。
   第 2 條憲法長在資料上就是這個樣子。
   要讓那一欄真的有判定，上游得讓寬度重算得出來（合成字型的度量檔，或真量出來的數字）；兩條都刻意不做：
   一條會把工具專屬的檔案塞進共用樣本，一條會把樣本綁在某台機器的字型版本上。
-  ⚠ 這張表改了，兩個抄了副本的 repo（XamlContrast 的 `samples/shared-screens/`、
-  XamlA11y 的 `samples/shared-recordings/`）的漂移把關會紅到它們跟著換 —— 那是設計好的，不是故障。
-  ⚠ **四支都有 `scripts/verify-shared-format.sh`，而它們各自 `check` 兩個東西**：
-  `schemas/screen.schema.json` 與 `samples/screens/expectations.json`（要比哪幾份樣本則是從上游這張表的
-  鍵讀出來的，刻意不手寫）。所以**動這兩個檔就是四支一起紅**，合併上游之後四份副本要跟著換。
-  ⚠ **`schemas/scenario.schema.json` 現在沒有任何一支在盯**（它們的 `check` 清單是手寫的兩行）。
-  那是這一版留下的缺口，不是忘了：補它要同時改四支的腳本，跟抄新綱要是同一次工。
-  在補起來之前，情境清單的綱要只有上游自己的 `tests/run.sh` 在守。
+  ⚠ 這張表改了，四支消費端的漂移把關都會紅到它們跟著換（副本都在
+  `samples/shared-screens/`，四支同一個路徑）—— 那是設計好的，不是故障。
+  ⚠ **四支都有 `scripts/verify-shared-format.sh`，而它逐位元組比三個檔**：
+  `schemas/screen.schema.json`、`schemas/scenario.schema.json` 與 `samples/screens/expectations.json`。
+  **要比哪幾份樣本不在那三行裡**，是從上游這張表自己的鍵讀出來的（刻意不手寫：手寫清單的下場是
+  上游多一份樣本 → 這張表紅一次 → 有人重抄一遍 → 綠了 → 那份新樣本靜靜地不在任何一支裡，
+  而且不會再有任何東西紅）。所以**動這張表或任一份綱要就是四支一起紅**。
+  ⚠ **`schemas/scenario.schema.json` 2026-12-15 補進那三行了**（四支一起，跟抄新綱要同一次工，
+  就是上面說的「補它要同時改四支的腳本」）。在那之前它沒有任何一支在盯，只有上游自己的
+  `tests/run.sh` 在守。變異驗過：弄壞任一支的本機副本，它的把關剛好報一筆 DRIFT。
+  ⚠ **行尾要釘**：XamlContrast 與 XamlFit 的 `.gitattributes` 原本逐檔列
+  `schemas/screen.schema.json`，所以新綱要沒被釘成 LF —— Windows 重新 clone 之後它是 CRLF、
+  逐位元組比對假紅，而那個紅燈長得跟「上游真的改了格式」一模一樣。兩支已改成 `schemas/*.json`；
+  **以後上游再加一份綱要不必再動它們**（XamlKeys 與 XamlA11y 本來就是全域 `eol=lf`）。
 - **政策不進畫面資料，而情境清單現在有綱要了。** `screen.schema.json` 把 `policy`、`ellipsisAllowed`、
   `singleLine`、`textContrast` 明文擋掉（`false`）；政策住在 `samples/screens/expectations.json` 這種
   版控裡的情境清單，改它要過 PR review。讓產出端自己宣告例外，等於讓被量的人決定自己過不過。
