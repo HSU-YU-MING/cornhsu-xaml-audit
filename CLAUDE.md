@@ -24,6 +24,7 @@
 |---|---|
 | 換四支裡某一支的版本 | `scripts/bump.sh`（不要手改 `action.yml`） |
 | 檢查釘的版本前後一致 | `scripts/verify-pins.sh` |
+| 檢查兩份 README 的框架表 | `scripts/verify-framework-matrix.mjs`（`tests/run.sh` 會跑） |
 | 驗輸入、決定跑哪幾支 | `scripts/plan.sh` |
 | 合四份報告、算過不過 | `scripts/report.sh` |
 | 四個步驟、PR 留言、artifact | `action.yml`（composite） |

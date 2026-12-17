@@ -198,6 +198,10 @@ ok 'screen CLI: a recording cannot declare ellipsisAllowed' 2 "$(policy_in_data 
 
 node "$here/tests/matrix.mjs" test "$tmp/matrix" || fail=$((fail + 1))
 
+# 兩份 README 的框架表要講同一件事，而且同一列裡不能自相矛盾
+# ⚠ 2026-12-17 真的漂過：XamlA11y 接上 WinUI 的名稱判定之後，這張表還寫著「不稽核」
+node "$here/scripts/verify-framework-matrix.mjs" || fail=$((fail + 1))
+
 if [ "${XU_SKIP_GIT_TESTS:-0}" = 1 ]; then
   echo 'Skipped Git-backed bump tests (XU_SKIP_GIT_TESTS=1)'
 else

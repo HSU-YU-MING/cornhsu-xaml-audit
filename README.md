@@ -36,15 +36,22 @@ runs even when an earlier one failed. The job fails at the end when any of them 
 All four scan both `.xaml` and `.axaml`, so an Avalonia project never comes back as "0 XAML files" — which
 would read exactly like "you pointed me at the wrong folder". What differs is what happens next.
 
-| Tool | Reads | Found, named, not audited |
-|---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia | .NET MAUI, Xamarin.Forms |
-| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF, WinUI/UWP, Avalonia, Xamarin.Forms, .NET MAUI | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
+| Tool | Reads | Reads, part of it audited | Found, named, not audited |
+|---|---|---|---|
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia | — | .NET MAUI, Xamarin.Forms |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF, WinUI/UWP, Avalonia, Xamarin.Forms, .NET MAUI | — | — |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | — | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI/UWP (the four name groups only) | Avalonia, .NET MAUI, Xamarin.Forms |
 
 **"Named, not audited" is a result, not a gap in the report.** Those files are listed one by one, so that
 "we did not look at this" can never be mistaken for "we looked and it was fine".
+
+**The middle column is the honest third answer, and right now only XamlA11y needs it.** Its WinUI naming
+really was measured against a real WinUI window — seven rounds, 143 probes — so WinUI files genuinely are
+audited for accessible names, and reporting them as merely "named, not audited" would be the mirror image of
+overclaiming. Its other rule groups (focus visible, tab order, target size…) were measured on WPF and do not
+run, so a project that is entirely WinUI still comes back **exit 3**: the name findings are real, silence from
+the other groups is not a pass.
 
 The spread is not uneven effort. **XamlKeys reads all five** because a resource key is resolved by rules it can
 read out of the XAML itself — no window, no layout, no pixels. The others each depend on something measured
