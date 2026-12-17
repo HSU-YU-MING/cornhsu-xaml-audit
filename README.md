@@ -14,17 +14,17 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.2.0
+  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.3.0
     with:
       root: src
 ```
 
 | Tool | Asks | Version |
 |---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.0.0 |
-| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.5.0 |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.14.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.2.0 |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.1.1 |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.6.0 |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.15.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.3.1 |
 
 This repository checks nothing itself: it runs the four tools' own actions, at the versions above, and puts their reports
 into one comment. Pinning a tag of this action pins all four. Each tool marks its findings on the lines, and every one of them
@@ -41,17 +41,19 @@ would read exactly like "you pointed me at the wrong folder". What differs is wh
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia | — | .NET MAUI, Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF, WinUI/UWP, Avalonia, Xamarin.Forms, .NET MAUI | — | — |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | — | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI/UWP (the four name groups only) | Avalonia, .NET MAUI, Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI/UWP (only the groups measured on WinUI) | Avalonia, .NET MAUI, Xamarin.Forms |
 
 **"Named, not audited" is a result, not a gap in the report.** Those files are listed one by one, so that
 "we did not look at this" can never be mistaken for "we looked and it was fine".
 
-**The middle column is the honest third answer, and right now only XamlA11y needs it.** Its WinUI naming
-really was measured against a real WinUI window — seven rounds, 143 probes — so WinUI files genuinely are
-audited for accessible names, and reporting them as merely "named, not audited" would be the mirror image of
-overclaiming. Its other rule groups (focus visible, tab order, target size…) were measured on WPF and do not
-run, so a project that is entirely WinUI still comes back **exit 3**: the name findings are real, silence from
-the other groups is not a pass.
+**The middle column is the honest third answer, and right now only XamlA11y needs it.** Some of its rule
+groups were measured against a real WinUI window, so WinUI files genuinely are audited for those, and
+reporting them as merely "named, not audited" would be the mirror image of overclaiming. The rest were
+measured on WPF only and do not run, so a project that is entirely WinUI still comes back **exit 3**: the
+findings from the measured groups are real, silence from the others is not a pass.
+`xamla11y rules` lists which groups run on WinUI and which do not — that list is computed from the tool
+itself, so it is the one to trust. This paragraph deliberately does not repeat it: the copy that used to
+be here still said "the four name groups" and listed target size as not running after it had started to.
 
 The spread is not uneven effort. **XamlKeys reads all five** because a resource key is resolved by rules it can
 read out of the XAML itself — no window, no layout, no pixels. The others each depend on something measured
@@ -71,9 +73,9 @@ Each tool's own `--rules` prints this for that tool, with its reasoning.
 Every tool has problems to report on its first run. Write a baseline for each, commit the files, and only new problems fail:
 
 ```bash
-dotnet tool install -g Cornhsu.XamlContrast --version 2.0.0 && xamlcontrast src --write-baseline contrast-baseline.json
-dotnet tool install -g Cornhsu.XamlKeys --version 0.5.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.2.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlContrast --version 2.1.1 && xamlcontrast src --write-baseline contrast-baseline.json
+dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.3.1      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml

@@ -109,9 +109,9 @@ runs:
       id: contrast
       if: ${{ !cancelled() && steps.plan.outputs.contrast == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamlcontrast@f4413b58d449ab1364844c014ec4532b30141e72 # v2.0.0
+      uses: HSU-YU-MING/cornhsu-xamlcontrast@dff169563725169ddeccdb4c6e4f2562f1aeedeb # v2.1.1
       with:
-        version: 2.0.0
+        version: 2.1.1
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
@@ -126,9 +126,9 @@ runs:
       id: keys
       if: ${{ !cancelled() && steps.plan.outputs.keys == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamlkeys@5f56bbd6f0b88de8f62e2bc371caedef6d9a0b9f # v0.5.0
+      uses: HSU-YU-MING/cornhsu-xamlkeys@bdeaa4279dffe9f2e5f4e0b6e7cb128230c3e4f2 # v0.6.0
       with:
-        version: 0.5.0
+        version: 0.6.0
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
@@ -142,9 +142,9 @@ runs:
       id: fit
       if: ${{ !cancelled() && steps.plan.outputs.fit == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamlfit@a4e2f29cd4312b1f19b44391e5e4fd5f82e68aea # v0.14.0
+      uses: HSU-YU-MING/cornhsu-xamlfit@35d5df6b6895ba3455db0f7279bf083443d242f8 # v0.15.0
       with:
-        version: 0.14.0
+        version: 0.15.0
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
@@ -161,9 +161,9 @@ runs:
       id: a11y
       if: ${{ !cancelled() && steps.plan.outputs.a11y == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamla11y@1cc18332f4623b43c263129e38b8013b07cc85d1 # v0.2.0
+      uses: HSU-YU-MING/cornhsu-xamla11y@7b43d2a70ce8852e85e5971238e725362c7f5141 # v0.3.1
       with:
-        version: 0.2.0
+        version: 0.3.1
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
