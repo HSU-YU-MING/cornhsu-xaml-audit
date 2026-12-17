@@ -2,6 +2,20 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **The framework table no longer says XamlA11y does not audit WinUI — it does.** Its four name
+  groups really do run on WinUI files, measured against a real WinUI window over seven rounds of
+  probes, so listing WinUI under "found, named, not audited" was the mirror image of overclaiming:
+  claiming *less* than was measured, which misreads just as badly. The table now has a third
+  answer, **"reads, part of it audited"**, and says what is still missing — XamlA11y's other rule
+  groups were measured on WPF and do not run, so a project that is entirely WinUI still comes back
+  exit 3. No behaviour changed: the action installs, runs and judges exactly as before.
+- **`scripts/verify-framework-matrix.mjs` now guards that table** (run by `tests/run.sh`): the two
+  READMEs must list the same frameworks per tool, and no framework may sit in two answers of the
+  same row. A hand-written table with nothing watching it is how this drifted in the first place.
+
 ## [0.2.0] - 2026-12-15
 
 - [XamlFit 0.14.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.14.0).

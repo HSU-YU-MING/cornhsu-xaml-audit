@@ -35,15 +35,21 @@ steps:
 四支都同時掃 `.xaml` 與 `.axaml`，所以 Avalonia 專案不會得到「0 個 XAML 檔」這種答案 ——
 那句話跟「你把路徑指錯了」長得一模一樣。差別在掃到之後怎麼處理。
 
-| 工具 | 讀得懂 | 找到、點名、不稽核 |
-|---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia | .NET MAUI、Xamarin.Forms |
-| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | WinUI／UWP、Avalonia、.NET MAUI、Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI／UWP、Avalonia、.NET MAUI、Xamarin.Forms |
+| 工具 | 讀得懂 | 讀，但只查一部分 | 找到、點名、不稽核 |
+|---|---|---|---|
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia | — | .NET MAUI、Xamarin.Forms |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — | — |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | — | WinUI／UWP、Avalonia、.NET MAUI、Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI／UWP（只有名稱那四組） | Avalonia、.NET MAUI、Xamarin.Forms |
 
 **「點名、不稽核」是一種結果，不是報告裡的一個缺口。** 那些檔案會被逐一列出來，
 所以「這個我們沒看」永遠不會被讀成「我們看過了，沒問題」。
+
+**中間那一欄是誠實的第三種答案，而目前只有 XamlA11y 需要它。** 它的 WinUI 名稱是對真的
+WinUI 視窗量出來的（七輪、143 支探針），所以 WinUI 的檔案是真的被稽核了名稱 ——
+把它們寫成「點名、不稽核」，是 overclaim 的鏡像。它其餘那幾組規則（焦點看得見、Tab 順序、
+點擊目標大小…）是對 WPF 量的、一條都不跑，所以整包都是 WinUI 的專案照樣回 **exit 3**：
+名稱那幾筆是真的，其餘那幾組的沉默不是通過。
 
 四支讀得不一樣多，不是因為有人偷懶。**XamlKeys 五種全讀**，是因為「一個資源鍵怎麼解析」
 的規則就寫在 XAML 裡面 —— 不用開視窗、不用算版面、不用讀像素。另外三支各自依賴某個
