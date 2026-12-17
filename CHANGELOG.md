@@ -2,22 +2,27 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] - 2026-12-17
+## [0.3.0] - 2026-12-18
 
-- [XamlA11y 0.3.1](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.3.1).
+- [XamlA11y 0.4.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.4.0).
 - [XamlFit 0.15.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.15.0).
 - [XamlKeys 0.6.0](https://github.com/HSU-YU-MING/cornhsu-xamlkeys/releases/tag/v0.6.0).
 - [XamlContrast 2.1.1](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.1.1).
 
 ### Upgrading
 - **XamlA11y now audits WinUI/UWP files, so a project that has some can go from 0 to 1.** Until
-  0.2.0 those files were named and skipped; now the rule groups measured against a real WinUI
-  window run on them (accessible names, and target size). Measured over 55 public projects:
-  seven changed, and one exit code moved — ScottPlot **0 → 1**, a real red: a `<NumberBox>` with a
-  `<TextBlock>` placed next to it as a label but no `Header`, `AutomationProperties.Name` or
-  `LabeledBy`, so a screen reader reads nothing. A project that is *entirely* WinUI still comes back
-  **exit 3**, because XamlA11y's other groups were measured on WPF only and do not run there.
-  `xamla11y rules` lists which groups run on WinUI.
+  0.2.0 those files were named and skipped; from 0.4.0 every rule group runs on them, each measured
+  against a real WinUI window, and they count toward the share of the project that was analysed.
+  Measured over 55 public projects, one exit code moved from a verdict to a verdict — ScottPlot
+  **0 → 1**, a real red: a `<NumberBox>` with a `<TextBlock>` placed next to it as a label but no
+  `Header`, `AutomationProperties.Name` or `LabeledBy`, so a screen reader reads nothing.
+  A project that is *entirely* WinUI is no longer exit 3 for that reason alone; with the default
+  `--min-coverage` of 60% the two such projects in the corpus still are, and now the reason is the
+  true one (AutoDarkMode 53.8%, Stylophone 50.0% judged). `xamla11y rules` lists what runs on WinUI.
+- **XamlA11y now knows ModernWpf (ModernWpfUI 0.9.x)**, so a WPF project using it can gain findings
+  its controls used to hide as "unknown". In the corpus: BililiveRecorder +7 and ModernFlyouts +2
+  number boxes with no name, PowerToys +1 grid view with no name. Other ModernWpf versions are not
+  judged, because 1.0 names its app-bar buttons differently from the 0.9.6 that was measured.
 - **All four tools now read a prefixed root element by its declared default
   namespace** (`<ui:PhControl xmlns="https://github.com/avaloniaui" …>`). Before, such a file was
   taken for WPF — or, in XamlA11y, for WinUI. So:
@@ -31,12 +36,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - **Each tool's own Upgrading note applies as well** — the links above go to them.
 
 ### Fixed
-- **The framework table no longer says XamlA11y does not audit WinUI — it does.** Some of its rule
-  groups really do run on WinUI files, measured against a real WinUI window, so listing WinUI under
-  "found, named, not audited" was the mirror image of overclaiming: claiming *less* than was
-  measured, which misreads just as badly. The table now has a third answer, **"reads, part of it
-  audited"**, and says what is still missing — the rest were measured on WPF only and do not run,
-  so a project that is entirely WinUI still comes back exit 3.
+- **The framework table no longer says XamlA11y does not audit WinUI — it does.** From 0.4.0 every
+  one of its rule groups runs on WinUI files, measured against a real WinUI window, so WinUI/UWP is
+  listed under "Reads". The middle answer, **"reads, part of it audited"**, stays in the table and is
+  empty for now: a tool that runs only some groups on a framework has to say so there, because "named,
+  not audited" would claim *less* than was measured — the mirror image of overclaiming.
 - **The READMEs no longer copy XamlA11y's list of which groups run on WinUI**; they point at
   `xamla11y rules`, which computes it. The copy that used to be here still said "the four name
   groups" and "seven rounds, 143 probes", and listed target size as not running — after XamlA11y

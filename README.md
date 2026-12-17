@@ -24,7 +24,7 @@ steps:
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.1.1 |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.6.0 |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.15.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.3.1 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.4.0 |
 
 This repository checks nothing itself: it runs the four tools' own actions, at the versions above, and puts their reports
 into one comment. Pinning a tag of this action pins all four. Each tool marks its findings on the lines, and every one of them
@@ -41,19 +41,19 @@ would read exactly like "you pointed me at the wrong folder". What differs is wh
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia | — | .NET MAUI, Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF, WinUI/UWP, Avalonia, Xamarin.Forms, .NET MAUI | — | — |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | — | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI/UWP (only the groups measured on WinUI) | Avalonia, .NET MAUI, Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF, WinUI/UWP | — | Avalonia, .NET MAUI, Xamarin.Forms |
 
 **"Named, not audited" is a result, not a gap in the report.** Those files are listed one by one, so that
 "we did not look at this" can never be mistaken for "we looked and it was fine".
 
-**The middle column is the honest third answer, and right now only XamlA11y needs it.** Some of its rule
-groups were measured against a real WinUI window, so WinUI files genuinely are audited for those, and
-reporting them as merely "named, not audited" would be the mirror image of overclaiming. The rest were
-measured on WPF only and do not run, so a project that is entirely WinUI still comes back **exit 3**: the
-findings from the measured groups are real, silence from the others is not a pass.
-`xamla11y rules` lists which groups run on WinUI and which do not — that list is computed from the tool
-itself, so it is the one to trust. This paragraph deliberately does not repeat it: the copy that used to
-be here still said "the four name groups" and listed target size as not running after it had started to.
+**The middle column is empty right now, and it stays.** It is the honest third answer for a tool that
+audits a framework with only some of its rule groups: listing those files as "named, not audited"
+would claim *less* than was measured, and listing them under "Reads" would claim more. XamlA11y sat
+there until 0.4.0; from 0.4.0 every one of its groups was measured against a real WinUI window and runs
+on WinUI files, and those files count toward the share of the project it analyses. A project that is
+entirely WinUI no longer comes back exit 3 for being WinUI — only, like any project, when too little
+of it can be judged (`--min-coverage`, default 60%). `xamla11y rules` says what runs on WinUI; that
+list is computed by the tool, so it is the one to trust.
 
 The spread is not uneven effort. **XamlKeys reads all five** because a resource key is resolved by rules it can
 read out of the XAML itself — no window, no layout, no pixels. The others each depend on something measured
@@ -75,7 +75,7 @@ Every tool has problems to report on its first run. Write a baseline for each, c
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.1.1 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.3.1      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.4.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml
