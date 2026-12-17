@@ -2,16 +2,47 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-17
+
+- [XamlA11y 0.3.1](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.3.1).
+- [XamlFit 0.15.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.15.0).
+- [XamlKeys 0.6.0](https://github.com/HSU-YU-MING/cornhsu-xamlkeys/releases/tag/v0.6.0).
+- [XamlContrast 2.1.1](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.1.1).
+
+### Upgrading
+- **XamlA11y now audits WinUI/UWP files, so a project that has some can go from 0 to 1.** Until
+  0.2.0 those files were named and skipped; now the rule groups measured against a real WinUI
+  window run on them (accessible names, and target size). Measured over 55 public projects:
+  seven changed, and one exit code moved — ScottPlot **0 → 1**, a real red: a `<NumberBox>` with a
+  `<TextBlock>` placed next to it as a label but no `Header`, `AutomationProperties.Name` or
+  `LabeledBy`, so a screen reader reads nothing. A project that is *entirely* WinUI still comes back
+  **exit 3**, because XamlA11y's other groups were measured on WPF only and do not run there.
+  `xamla11y rules` lists which groups run on WinUI.
+- **All four tools now read a prefixed root element by its declared default
+  namespace** (`<ui:PhControl xmlns="https://github.com/avaloniaui" …>`). Before, such a file was
+  taken for WPF — or, in XamlA11y, for WinUI. So:
+  - **Findings can disappear, and the ones that go were never real.** With a baseline they show
+    up as paid off; do not read that as progress.
+  - **A project can go from a verdict to exit 3** when none of its files turn out to be WPF.
+    In XamlA11y, ImageGlass went **1 → 3** and SukiUI **0 → 3** — the second one is the point:
+    it had been reporting a pass on 219 Avalonia files.
+  - **XamlContrast can gain `unresolved` entries**, because a file that used to be excluded from
+    the audit is now audited. A fix that makes a number go up is still a fix.
+- **Each tool's own Upgrading note applies as well** — the links above go to them.
 
 ### Fixed
-- **The framework table no longer says XamlA11y does not audit WinUI — it does.** Its four name
-  groups really do run on WinUI files, measured against a real WinUI window over seven rounds of
-  probes, so listing WinUI under "found, named, not audited" was the mirror image of overclaiming:
-  claiming *less* than was measured, which misreads just as badly. The table now has a third
-  answer, **"reads, part of it audited"**, and says what is still missing — XamlA11y's other rule
-  groups were measured on WPF and do not run, so a project that is entirely WinUI still comes back
-  exit 3. No behaviour changed: the action installs, runs and judges exactly as before.
+- **The framework table no longer says XamlA11y does not audit WinUI — it does.** Some of its rule
+  groups really do run on WinUI files, measured against a real WinUI window, so listing WinUI under
+  "found, named, not audited" was the mirror image of overclaiming: claiming *less* than was
+  measured, which misreads just as badly. The table now has a third answer, **"reads, part of it
+  audited"**, and says what is still missing — the rest were measured on WPF only and do not run,
+  so a project that is entirely WinUI still comes back exit 3.
+- **The READMEs no longer copy XamlA11y's list of which groups run on WinUI**; they point at
+  `xamla11y rules`, which computes it. The copy that used to be here still said "the four name
+  groups" and "seven rounds, 143 probes", and listed target size as not running — after XamlA11y
+  had started running it. The same three stale claims shipped in XamlA11y 0.3.0's own `rules`
+  output and were fixed in 0.3.1. A count owned by another repository cannot be guarded here,
+  so it is not written here.
 - **`scripts/verify-framework-matrix.mjs` now guards that table** (run by `tests/run.sh`): the two
   READMEs must list the same frameworks per tool, and no framework may sit in two answers of the
   same row. A hand-written table with nothing watching it is how this drifted in the first place.
