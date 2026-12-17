@@ -24,7 +24,7 @@ steps:
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 2.1.1 |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | 找不找得到（資源鍵） | 0.6.0 |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.15.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.3.1 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.4.0 |
 
 這個 repo 自己不檢查任何東西：依序跑四支自己的 Action（版本就是上面那些），把報告合成一則留言。
 釘這個 Action 的一個 tag，就等於釘住四支。每一支照樣把問題標在那一行；前一支紅了，後面的照跑；最後只要有一支沒過就擋。
@@ -40,18 +40,17 @@ steps:
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia | — | .NET MAUI、Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — | — |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | — | WinUI／UWP、Avalonia、.NET MAUI、Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF | WinUI／UWP（只有對 WinUI 量過的那幾組） | Avalonia、.NET MAUI、Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP | — | Avalonia、.NET MAUI、Xamarin.Forms |
 
 **「點名、不稽核」是一種結果，不是報告裡的一個缺口。** 那些檔案會被逐一列出來，
 所以「這個我們沒看」永遠不會被讀成「我們看過了，沒問題」。
 
-**中間那一欄是誠實的第三種答案，而目前只有 XamlA11y 需要它。** 它有幾組規則是對真的
-WinUI 視窗量出來的，所以 WinUI 的檔案是真的被稽核了那幾組 —— 把它們寫成「點名、不稽核」，
-是 overclaim 的鏡像。其餘那幾組只對 WPF 量過、一條都不跑，所以整包都是 WinUI 的專案照樣回
-**exit 3**：量過那幾組的 finding 是真的，其餘那幾組的沉默不是通過。
-哪幾組跑、哪幾組不跑，看 `xamla11y rules` —— 那份清單是工具自己算出來的，以它為準。
-這一段刻意不重抄一遍：原本抄在這裡的那一份，在點擊目標大小已經開始跑之後
-還寫著「只有名稱那四組」，而且把它列在不跑的那一串裡。
+**中間那一欄現在是空的，但留著。** 它是給「一個框架只有部分規則在跑」的工具用的誠實答案：
+寫成「點名、不稽核」是少講了量過的東西，寫進「讀得懂」又是多講。XamlA11y 到 0.3 都在那一欄；
+0.4.0 起它每一組都對真的 WinUI 視窗量過、都在 WinUI 的檔上跑，而且那些檔算進「分析得到的」那一份。
+整包都是 WinUI 的專案不會再因為「它是 WinUI」而回 exit 3 —— 只會跟任何專案一樣，在判得出來的比例
+低於 `--min-coverage`（預設 60%）時回 exit 3。哪幾組在 WinUI 上跑，看 `xamla11y rules`：
+那份清單是工具自己算出來的，以它為準。
 
 四支讀得不一樣多，不是因為有人偷懶。**XamlKeys 五種全讀**，是因為「一個資源鍵怎麼解析」
 的規則就寫在 XAML 裡面 —— 不用開視窗、不用算版面、不用讀像素。另外三支各自依賴某個
@@ -72,7 +71,7 @@ WinUI 視窗量出來的，所以 WinUI 的檔案是真的被稽核了那幾組 
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.1.1 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.3.1      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.4.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml
