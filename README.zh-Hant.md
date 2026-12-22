@@ -37,24 +37,25 @@ steps:
 
 | 工具 | 讀得懂 | 讀，但只查一部分 | 找到、點名、不稽核 |
 |---|---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia | — | .NET MAUI、Xamarin.Forms |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia、.NET MAUI | — | Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | — | WinUI／UWP、Avalonia、.NET MAUI、Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP | — | Avalonia、.NET MAUI、Xamarin.Forms |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF、Avalonia（FluentTheme，宣告預設字型之後） | — | WinUI／UWP、.NET MAUI、Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP | Avalonia（名稱那四組） | .NET MAUI、Xamarin.Forms |
 
 **「點名、不稽核」是一種結果，不是報告裡的一個缺口。** 那些檔案會被逐一列出來，
 所以「這個我們沒看」永遠不會被讀成「我們看過了，沒問題」。
 
-**中間那一欄現在是空的，但留著。** 它是給「一個框架只有部分規則在跑」的工具用的誠實答案：
-寫成「點名、不稽核」是少講了量過的東西，寫進「讀得懂」又是多講。XamlA11y 到 0.3 都在那一欄；
-0.4.0 起它每一組都對真的 WinUI 視窗量過、都在 WinUI 的檔上跑，而且那些檔算進「分析得到的」那一份。
+**中間那一欄是給「一個框架只有部分規則在跑」的工具用的誠實答案**：
+寫成「點名、不稽核」是少講了量過的東西，寫進「讀得懂」又是多講。XamlA11y 的 Avalonia 現在就在那一欄：
+名稱那四組對著 Avalonia 本身量過、會在 Avalonia 的檔上跑，其餘七組不跑，所以整包都是 Avalonia 的專案
+照樣回 exit 3，報告會講哪幾組跑了。XamlA11y 的 WinUI 到 0.3 也在那一欄；0.4.0 起它每一組都對真的 WinUI 視窗量過、都在 WinUI 的檔上跑，而且那些檔算進「分析得到的」那一份。
 整包都是 WinUI 的專案不會再因為「它是 WinUI」而回 exit 3 —— 只會跟任何專案一樣，在判得出來的比例
 低於 `--min-coverage`（預設 60%）時回 exit 3。哪幾組在 WinUI 上跑，看 `xamla11y rules`：
 那份清單是工具自己算出來的，以它為準。
 
 四支讀得不一樣多，不是因為有人偷懶。**XamlKeys 五種全讀**，是因為「一個資源鍵怎麼解析」
 的規則就寫在 XAML 裡面 —— 不用開視窗、不用算版面、不用讀像素。另外三支各自依賴某個
-對著真的 WPF 量出來的東西：XamlContrast 靠「這個方言怎麼解析樣式與主題」、XamlFit 靠
+對著真的框架、一個框架一個框架量出來的東西：XamlContrast 靠「這個方言怎麼解析樣式與主題」、XamlFit 靠
 視窗外框的尺寸與字型寬度表、XamlA11y 靠 UI Automation 與螢幕閱讀器實際念出來的話。
 **宣稱支援一個沒實查過的框架，比不支援還糟。**
 
