@@ -38,18 +38,20 @@ would read exactly like "you pointed me at the wrong folder". What differs is wh
 
 | Tool | Reads | Reads, part of it audited | Found, named, not audited |
 |---|---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia | — | .NET MAUI, Xamarin.Forms |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia, .NET MAUI | — | Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF, WinUI/UWP, Avalonia, Xamarin.Forms, .NET MAUI | — | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF | — | WinUI/UWP, Avalonia, .NET MAUI, Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF, WinUI/UWP | — | Avalonia, .NET MAUI, Xamarin.Forms |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF, Avalonia (FluentTheme, once its default font is declared) | — | WinUI/UWP, .NET MAUI, Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF, WinUI/UWP | Avalonia (the four name groups) | .NET MAUI, Xamarin.Forms |
 
 **"Named, not audited" is a result, not a gap in the report.** Those files are listed one by one, so that
 "we did not look at this" can never be mistaken for "we looked and it was fine".
 
-**The middle column is empty right now, and it stays.** It is the honest third answer for a tool that
-audits a framework with only some of its rule groups: listing those files as "named, not audited"
-would claim *less* than was measured, and listing them under "Reads" would claim more. XamlA11y sat
-there until 0.4.0; from 0.4.0 every one of its groups was measured against a real WinUI window and runs
+**The middle column is the honest third answer** for a tool that audits a framework with only some of
+its rule groups: listing those files as "named, not audited" would claim *less* than was measured, and
+listing them under "Reads" would claim more. XamlA11y on Avalonia sits there now: its four name groups
+were measured against Avalonia itself and run on Avalonia files, the other seven do not, so a project
+that is entirely Avalonia still comes back exit 3 and the report says which groups ran. XamlA11y on
+WinUI sat in the same place until 0.4.0; from 0.4.0 every one of its groups was measured against a real WinUI window and runs
 on WinUI files, and those files count toward the share of the project it analyses. A project that is
 entirely WinUI no longer comes back exit 3 for being WinUI — only, like any project, when too little
 of it can be judged (`--min-coverage`, default 60%). `xamla11y rules` says what runs on WinUI; that
@@ -57,8 +59,8 @@ list is computed by the tool, so it is the one to trust.
 
 The spread is not uneven effort. **XamlKeys reads all five** because a resource key is resolved by rules it can
 read out of the XAML itself — no window, no layout, no pixels. The others each depend on something measured
-against real WPF: XamlContrast on how a dialect resolves styles and themes, XamlFit on chrome sizes and font
-metrics, XamlA11y on UI Automation and what a screen reader actually says. Claiming a framework without
+against the real framework, one framework at a time: XamlContrast on how a dialect resolves styles and themes,
+XamlFit on chrome sizes and font metrics, XamlA11y on UI Automation and what a screen reader actually says. Claiming a framework without
 measuring it is worse than not supporting it.
 
 Two of those are decided rather than pending. **XamlContrast audits one dialect per run** — the dialect with

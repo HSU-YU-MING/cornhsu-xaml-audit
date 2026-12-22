@@ -2,6 +2,13 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- README: the framework table catches up with the tools. XamlContrast now audits .NET MAUI
+  (only Xamarin.Forms is named and skipped), XamlFit reads Avalonia once its default font is
+  declared, and XamlA11y runs its four name groups on Avalonia — the middle column, because the
+  other seven groups do not run there and an all-Avalonia project still comes back exit 3.
+
 ## [0.3.0] - 2026-12-18
 
 - [XamlA11y 0.4.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.4.0).
