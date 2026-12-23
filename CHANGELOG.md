@@ -2,8 +2,32 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-23
 
+- [XamlA11y 0.5.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.5.0).
+- [XamlFit 0.16.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.16.0).
+- [XamlContrast 2.2.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.2.0).
+
+### Upgrading
+All three tools read more frameworks than before, so **a project whose files used to be named and
+skipped can now get findings**: an exit 3 ("not enough was analysed") can become 0 or 1, and a 0 can
+become 1.
+- **XamlContrast 2.2.0 audits .NET MAUI.** A project whose XAML is mostly MAUI (or that sets
+  `"dialect": "maui"`) used to resolve 0 pairs and exit 3; now it gets pairs and an exit code.
+  It also reads Avalonia theme dictionaries keyed `{x:Static ThemeVariant.Dark}`: before, both themes
+  were dropped and a 1.23:1 dark-theme pair passed with exit 0, so **an Avalonia project can go from
+  0 to 1**. WPF and WinUI/UWP output is unchanged.
+- **XamlFit 0.16.0 measures WinUI 3, UWP (system styles, or WinUI 2.7 / 2.8) and Avalonia under
+  SimpleTheme and SemiTheme.** In its 55-project corpus Stylophone (UWP) went from exit 3 to 0 and
+  AutoDarkMode (WinUI 3) from exit 3 to 0. About 60 positions in 12 corpus projects also moved from
+  "measured" to "blocked": an element's own `Width` is now only an upper bound when what is above it
+  cannot be read, so they were never measured to fit.
+- **XamlA11y 0.5.0 runs all eleven rule groups on Avalonia** (FluentTheme, SimpleTheme, SemiTheme,
+  FluentAvaloniaTheme, SukiTheme) **and on .NET MAUI** (measured on Windows; those files count toward
+  the analysed share only when the nearest project file targets Windows). Files under a theme it did
+  not measure are listed as not judged, never as passed.
+
+### Changed
 - README: the framework table catches up with the tools. XamlContrast now audits .NET MAUI
   (only Xamarin.Forms is named and skipped), XamlFit reads Avalonia once its default font is
   declared, and XamlA11y runs its four name groups on Avalonia — the middle column, because the
