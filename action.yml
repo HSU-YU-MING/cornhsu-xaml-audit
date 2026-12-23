@@ -161,9 +161,9 @@ runs:
       id: a11y
       if: ${{ !cancelled() && steps.plan.outputs.a11y == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamla11y@baa3d561c3027408490138380f7ecf4b0748313c # v0.5.0
+      uses: HSU-YU-MING/cornhsu-xamla11y@c31c9efa5d11147e6b7c6233ee69b31d22db7318 # v0.6.0
       with:
-        version: 0.5.0
+        version: 0.6.0
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}

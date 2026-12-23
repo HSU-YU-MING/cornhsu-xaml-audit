@@ -4,6 +4,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.6.0] - 2026-12-24
 
+- [XamlA11y 0.6.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.6.0).
 - [XamlContrast 2.4.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.4.0).
 
 ### Upgrading
@@ -12,7 +13,14 @@ This project follows [Semantic Versioning](https://semver.org/).
   own backdrop says nothing about where the header text sits. Since 2.3 such a header was unresolved
   (`template-painted`); it is now graded against the template layer it actually sits on — one unresolved entry may
   turn into a graded pair (and possibly a fail or warn). Its 25-project corpus did not move (the shape does not occur
-  there). XamlKeys, XamlFit and XamlA11y are unchanged.
+  there).
+- **XamlA11y 0.6.0: on WinUI and .NET MAUI, a control in a fixed-size Grid cell is no longer passed on the theme's
+  minimum size.** A `<CheckBox Width="20"/>` in a 10-wide cell used to count as the theme's 120 wide and pass; hit
+  tests on real windows show the cell clips it to 10 (WPF and WinUI clip to the cell, Avalonia does not, MAUI keeps
+  the theme minimum from opening in a narrow cell). Such a target-size site turns from pass into not judged — no new
+  findings, and not part of the resolution share. Its corpus (55 projects, three apps, seven more MAUI projects) did
+  not move. WPF and Avalonia are unchanged.
+- XamlKeys and XamlFit are unchanged.
 
 ## [0.5.0] - 2026-12-23
 
