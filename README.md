@@ -40,7 +40,7 @@ would read exactly like "you pointed me at the wrong folder". What differs is wh
 |---|---|---|---|
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF, WinUI/UWP, Avalonia, .NET MAUI | — | Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF, WinUI/UWP, Avalonia, Xamarin.Forms, .NET MAUI | — | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF, Avalonia (FluentTheme, once its default font is declared) | — | WinUI/UWP, .NET MAUI, Xamarin.Forms |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF, WinUI 3 (the project file references the Windows App SDK), Avalonia (FluentTheme, once its default font is declared) | — | UWP, .NET MAUI, Xamarin.Forms |
 | [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF, WinUI/UWP, Avalonia (under the themes it measured), .NET MAUI (measured on Windows) | — | Xamarin.Forms |
 
 **"Named, not audited" is a result, not a gap in the report.** Those files are listed one by one, so that
