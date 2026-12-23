@@ -8,6 +8,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   (only Xamarin.Forms is named and skipped), XamlFit reads Avalonia once its default font is
   declared, and XamlA11y runs its four name groups on Avalonia — the middle column, because the
   other seven groups do not run there and an all-Avalonia project still comes back exit 3.
+- README: XamlFit reads WinUI 3 (when the project file references the Windows App SDK); UWP is
+  still named and skipped.
+- README: XamlA11y moves out of the middle column. All eleven of its groups now run on Avalonia
+  (under the themes it measured) and on .NET MAUI (measured on Windows; those files count only when
+  the nearest project file targets Windows), so only Xamarin.Forms is named and skipped.
 
 ## [0.3.0] - 2026-12-18
 

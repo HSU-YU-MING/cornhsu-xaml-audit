@@ -39,18 +39,20 @@ steps:
 |---|---|---|---|
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia、.NET MAUI | — | Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF、Avalonia（FluentTheme，宣告預設字型之後） | — | WinUI／UWP、.NET MAUI、Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP | Avalonia（名稱那四組） | .NET MAUI、Xamarin.Forms |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF、WinUI 3（專案檔引用 Windows App SDK）、Avalonia（FluentTheme、SimpleTheme、SemiTheme，宣告預設字型之後；SemiTheme 只在字型是 Inter 時） | — | UWP、.NET MAUI、Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP、Avalonia（它量過的主題）、.NET MAUI（在 Windows 上量的） | — | Xamarin.Forms |
 
 **「點名、不稽核」是一種結果，不是報告裡的一個缺口。** 那些檔案會被逐一列出來，
 所以「這個我們沒看」永遠不會被讀成「我們看過了，沒問題」。
 
 **中間那一欄是給「一個框架只有部分規則在跑」的工具用的誠實答案**：
-寫成「點名、不稽核」是少講了量過的東西，寫進「讀得懂」又是多講。XamlA11y 的 Avalonia 現在就在那一欄：
-名稱那四組對著 Avalonia 本身量過、會在 Avalonia 的檔上跑，其餘七組不跑，所以整包都是 Avalonia 的專案
-照樣回 exit 3，報告會講哪幾組跑了。XamlA11y 的 WinUI 到 0.3 也在那一欄；0.4.0 起它每一組都對真的 WinUI 視窗量過、都在 WinUI 的檔上跑，而且那些檔算進「分析得到的」那一份。
-整包都是 WinUI 的專案不會再因為「它是 WinUI」而回 exit 3 —— 只會跟任何專案一樣，在判得出來的比例
-低於 `--min-coverage`（預設 60%）時回 exit 3。哪幾組在 WinUI 上跑，看 `xamla11y rules`：
+寫成「點名、不稽核」是少講了量過的東西，寫進「讀得懂」又是多講。現在沒有人在那一欄。
+XamlA11y 的 WinUI 到 0.3 在那一欄，之後是它的 Avalonia（那時只有名稱那四組在 Avalonia 的檔上跑）。
+現在它每一組都對每個框架真的視窗量過、都在那些檔上跑，工具自己會講的限制有兩條：
+Avalonia 的檔只在它量過的主題底下判、也只有那些算進「分析得到的」那一份（套別的主題的列為「不判」，絕不算「通過」）；.NET MAUI 只在 Windows 上量過，
+所以往上最近的專案檔以 Windows 為目標，那些檔才算進「分析得到的」那一份。
+整包都是這些框架的專案不會再因為「它是那個框架」而回 exit 3 —— 只會跟任何專案一樣，在判得出來的比例
+低於 `--min-coverage`（預設 60%）時回 exit 3。哪幾組在哪個框架上跑，看 `xamla11y rules`：
 那份清單是工具自己算出來的，以它為準。
 
 四支讀得不一樣多，不是因為有人偷懶。**XamlKeys 五種全讀**，是因為「一個資源鍵怎麼解析」
