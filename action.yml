@@ -109,9 +109,9 @@ runs:
       id: contrast
       if: ${{ !cancelled() && steps.plan.outputs.contrast == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamlcontrast@dff169563725169ddeccdb4c6e4f2562f1aeedeb # v2.1.1
+      uses: HSU-YU-MING/cornhsu-xamlcontrast@12a721c0c0dd9ac01f4f3998b355a7e180b78bbd # v2.2.0
       with:
-        version: 2.1.1
+        version: 2.2.0
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
@@ -142,9 +142,9 @@ runs:
       id: fit
       if: ${{ !cancelled() && steps.plan.outputs.fit == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamlfit@35d5df6b6895ba3455db0f7279bf083443d242f8 # v0.15.0
+      uses: HSU-YU-MING/cornhsu-xamlfit@3ac76cf685edd700a7bb0b3ee3f5584647d03126 # v0.16.0
       with:
-        version: 0.15.0
+        version: 0.16.0
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
@@ -161,9 +161,9 @@ runs:
       id: a11y
       if: ${{ !cancelled() && steps.plan.outputs.a11y == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamla11y@c551e99a5e4d791f2fd6fb4e269b70173a8c41c7 # v0.4.0
+      uses: HSU-YU-MING/cornhsu-xamla11y@baa3d561c3027408490138380f7ecf4b0748313c # v0.5.0
       with:
-        version: 0.4.0
+        version: 0.5.0
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
