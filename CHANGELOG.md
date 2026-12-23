@@ -2,6 +2,17 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-23
+
+- [XamlContrast 2.3.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.3.0).
+
+### Upgrading
+- **XamlContrast 2.3.0: a control with its own template, whose content paints its own backdrop, no longer
+  borrows the ancestor's backdrop for the control's own text colour.** That pair is now unresolved
+  (`template-painted`) — the ancestor is covered by the template at run time. A fail or warn graded against
+  the ancestor may turn into an unresolved site; its 25-project corpus moved by one site (a reason change,
+  no pair, fail or warn). XamlKeys, XamlFit and XamlA11y are unchanged.
+
 ## [0.4.0] - 2026-12-23
 
 - [XamlA11y 0.5.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.5.0).
