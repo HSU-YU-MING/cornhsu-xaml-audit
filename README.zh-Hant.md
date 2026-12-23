@@ -39,7 +39,7 @@ steps:
 |---|---|---|---|
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia、.NET MAUI | — | Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF、WinUI 3（專案檔引用 Windows App SDK）、Avalonia（FluentTheme，宣告預設字型之後） | — | UWP、.NET MAUI、Xamarin.Forms |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF、WinUI 3（專案檔引用 Windows App SDK）、Avalonia（FluentTheme、SimpleTheme、SemiTheme，宣告預設字型之後；SemiTheme 只在字型是 Inter 時） | — | UWP、.NET MAUI、Xamarin.Forms |
 | [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP、Avalonia（它量過的主題）、.NET MAUI（在 Windows 上量的） | — | Xamarin.Forms |
 
 **「點名、不稽核」是一種結果，不是報告裡的一個缺口。** 那些檔案會被逐一列出來，
