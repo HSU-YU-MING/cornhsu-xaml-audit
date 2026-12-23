@@ -14,14 +14,14 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.4.0
+  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.5.0
     with:
       root: src
 ```
 
 | Tool | Asks | Version |
 |---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.2.0 |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.3.0 |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.6.0 |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.16.0 |
 | [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.5.0 |
@@ -76,7 +76,7 @@ Each tool's own `--rules` prints this for that tool, with its reasoning.
 Every tool has problems to report on its first run. Write a baseline for each, commit the files, and only new problems fail:
 
 ```bash
-dotnet tool install -g Cornhsu.XamlContrast --version 2.2.0 && xamlcontrast src --write-baseline contrast-baseline.json
+dotnet tool install -g Cornhsu.XamlContrast --version 2.3.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
 dotnet tool install -g Cornhsu.XamlA11y --version 0.5.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
