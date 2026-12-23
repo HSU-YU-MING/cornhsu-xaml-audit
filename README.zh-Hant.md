@@ -24,7 +24,7 @@ steps:
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 2.4.0 |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | 找不找得到（資源鍵） | 0.6.0 |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.16.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.5.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.6.0 |
 
 這個 repo 自己不檢查任何東西：依序跑四支自己的 Action（版本就是上面那些），把報告合成一則留言。
 釘這個 Action 的一個 tag，就等於釘住四支。每一支照樣把問題標在那一行；前一支紅了，後面的照跑；最後只要有一支沒過就擋。
@@ -74,7 +74,7 @@ Avalonia 的檔只在它量過的主題底下判、也只有那些算進「分�
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.5.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml

@@ -24,7 +24,7 @@ steps:
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.4.0 |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.6.0 |
 | [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.16.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.5.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.6.0 |
 
 This repository checks nothing itself: it runs the four tools' own actions, at the versions above, and puts their reports
 into one comment. Pinning a tag of this action pins all four. Each tool marks its findings on the lines, and every one of them
@@ -78,7 +78,7 @@ Every tool has problems to report on its first run. Write a baseline for each, c
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.5.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml
