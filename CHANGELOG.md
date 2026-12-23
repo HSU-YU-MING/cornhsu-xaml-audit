@@ -2,6 +2,18 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-24
+
+- [XamlContrast 2.4.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.4.0).
+
+### Upgrading
+- **XamlContrast 2.4.0: a control with its own template that shows only its header no longer treats its body
+  content as covering the header.** On a TabItem or Expander the body is drawn elsewhere, so a body that paints its
+  own backdrop says nothing about where the header text sits. Since 2.3 such a header was unresolved
+  (`template-painted`); it is now graded against the template layer it actually sits on — one unresolved entry may
+  turn into a graded pair (and possibly a fail or warn). Its 25-project corpus did not move (the shape does not occur
+  there). XamlKeys, XamlFit and XamlA11y are unchanged.
+
 ## [0.5.0] - 2026-12-23
 
 - [XamlContrast 2.3.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.3.0).

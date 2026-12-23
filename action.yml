@@ -109,9 +109,9 @@ runs:
       id: contrast
       if: ${{ !cancelled() && steps.plan.outputs.contrast == 'true' }}
       continue-on-error: true
-      uses: HSU-YU-MING/cornhsu-xamlcontrast@b9a6a901043569fe74f05a1f97069f0ee6b054bd # v2.3.0
+      uses: HSU-YU-MING/cornhsu-xamlcontrast@f5a3acc28afb9069422479712bb3d1d6ad2cd402 # v2.4.0
       with:
-        version: 2.3.0
+        version: 2.4.0
         root: ${{ inputs.root }}
         working-directory: ${{ inputs.working-directory }}
         fail-on: ${{ inputs.fail-on }}
