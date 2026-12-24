@@ -124,10 +124,13 @@ jobs:
           root: samples/clean
           share-stats: 'false'
           artifact-prefix: clean-${{ matrix.os }}
+      # 每一支各自斷言：數 PASS 的行數的話，兩支通過就有四行（表格一列＋報告內文一行）
       - run: |
           cat "$RUNNER_TEMP/xaml-audit.md"
           grep -qF '| XamlFit | not run: no font metrics' "$RUNNER_TEMP/xaml-audit.md"
-          test "$(grep -c 'PASS' "$RUNNER_TEMP/xaml-audit.md")" -ge 3
+          for t in XamlContrast XamlKeys XamlA11y; do
+            grep -qE "^\| $t \| .*\*\*PASS\*\*" "$RUNNER_TEMP/xaml-audit.md" || { echo "$t did not pass"; exit 1; }
+          done
 
       - name: Only the ones asked for
         id: some
@@ -139,10 +142,15 @@ jobs:
           upload-report: 'false'
       - env:
           OUTCOME: ${{ steps.some.outcome }}
+        # 沒選的兩支沒跑，選的兩支真的跑了而且各自找到它的問題 —— 一支都沒跑也會 failure，光看 outcome 不夠
         run: |
           test "$OUTCOME" = failure
-          grep -qF '| XamlContrast | not run |' "$RUNNER_TEMP/xaml-audit.md"
-          grep -qF '| XamlFit | not run |' "$RUNNER_TEMP/xaml-audit.md"
+          grep -qxF '| XamlContrast | not run |' "$RUNNER_TEMP/xaml-audit.md"
+          grep -qxF '| XamlFit | not run |' "$RUNNER_TEMP/xaml-audit.md"
+          for t in XamlKeys XamlA11y; do
+            grep -qE "^\| $t \| .*\*\*FAIL\*\*.*\*\*1 fail\*\*" "$RUNNER_TEMP/xaml-audit.md" || { echo "$t did not run or did not report its problem"; exit 1; }
+          done
+          test ! -e "$RUNNER_TEMP/xamlcontrast-report.json" && test ! -e "$RUNNER_TEMP/xamlfit-report.json"
 
       # 四支裡只有一支會紅，也要擋；而且紅的那支後面的照跑
       - name: One failing tool is enough
@@ -159,6 +167,10 @@ jobs:
           test "$OUTCOME" = failure
           grep -qE '^\| XamlA11y \| .*PASS' "$RUNNER_TEMP/xaml-audit.md"
 
+      # 前面幾步的報告先清掉：壞輸入在裝任何東西之前就 exit 2，所以之後一份報告都不該出現
+      - run: |
+          for t in xamlcontrast xamlkeys xamlfit xamla11y; do rm -f -- "$RUNNER_TEMP/$t-report.json" "$RUNNER_TEMP/$t-report.md"; done
+          rm -f -- "$RUNNER_TEMP/xaml-audit.md"
       - name: A bad input is refused
         id: bad
         continue-on-error: true
@@ -168,7 +180,11 @@ jobs:
           tools: everything
       - env:
           OUTCOME: ${{ steps.bad.outcome }}
-        run: test "$OUTCOME" = failure
+        run: |
+          test "$OUTCOME" = failure
+          for f in xamlcontrast-report.json xamlkeys-report.json xamlfit-report.json xamla11y-report.json xaml-audit.md; do
+            test ! -e "$RUNNER_TEMP/$f" || { echo "$f exists: something ran after a bad input"; exit 1; }
+          done
 
   # 真的在 PR 上留言：同一則更新兩次（不洗版）。fork 的 PR 沒有寫入權限，不跑
   comment:
