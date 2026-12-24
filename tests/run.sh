@@ -429,6 +429,17 @@ ok 'pins: a Marketplace description of 125 characters or more' 1 "$(pins action.
 has 'pins: the description: says how long' 'the Marketplace takes fewer than 125' "$(cat "$tmp/plog")"
 ok 'pins: the README example is behind the CHANGELOG' 1 "$(pins README.md 's/xaml-audit@v[0-9.]+/xaml-audit@v9.9.9/')"
 has 'pins: the README example: says which' 'README.md pins v9.9.9' "$(cat "$tmp/plog")"
+# 目標不見的時候也要紅：比對的東西一個都沒找到，迴圈跑零次，原本會印 ok
+ok 'pins: the README example pins a branch' 1 "$(pins README.md 's/xaml-audit@v[0-9.]+/xaml-audit@main/')"
+has 'pins: the README example pins a branch: says which' 'README.md uses HSU-YU-MING/cornhsu-xaml-audit@main' "$(cat "$tmp/plog")"
+ok 'pins: the README example is gone' 1 "$(pins README.zh-Hant.md '/cornhsu-xaml-audit@/d')"
+has 'pins: the README example is gone: says so' 'README.zh-Hant.md has no example' "$(cat "$tmp/plog")"
+for t in XamlContrast XamlKeys XamlFit XamlA11y; do
+  ok "pins: no install command for $t" 1 "$(pins README.md "/Cornhsu\.$t --version/d")"
+  has "pins: no install command for $t: says so" "README.md has no install command for $t" "$(cat "$tmp/plog")"
+done
+ok 'pins: an action in the README example on a moving tag' 1 "$(pins README.md 's/(actions\/checkout@)[0-9a-f]{40} # v[0-9.]+/\1v7/')"
+has 'pins: an action on a moving tag: says which' 'README.md uses actions/checkout@v7' "$(cat "$tmp/plog")"
 
 if [ "${XU_SKIP_GIT_TESTS:-0}" = 1 ]; then
   echo 'Skipped Git-backed bump tests (XU_SKIP_GIT_TESTS=1)'

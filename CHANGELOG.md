@@ -24,6 +24,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   updated, by design.
 
 ### Fixed
+- **`scripts/verify-pins.sh` no longer passes when what it checks is missing.** It compared only what it
+  found, so a README example pinned to `@main`, an example removed altogether, or a tool's install command
+  deleted left its loops with nothing to compare and it printed `ok`. Each README must now have the example, an
+  install command for each of the four tools, this action pinned to the latest released tag, and every other
+  action pinned to a 40-character commit SHA.
 - README: the example workflow pins `actions/checkout` to a commit SHA, like every action in this repository,
   instead of the moving tag `v7`. A new section says which events to run the action on: not `pull_request_target`,
   nor `workflow_run` with the pull request's code checked out, because the four tools' actions install their tool

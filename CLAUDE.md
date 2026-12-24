@@ -49,6 +49,9 @@ with:
 **關掉那個 PR，改跑 `bash scripts/bump.sh <工具> <版本>`**，不要手動把 `version` 補上去（兩份 README 的表與安裝指令也要跟著改，腳本才知道全部要改哪裡）。
 
 `verify-pins.sh` 比對四樣：`uses` 釘的 commit、旁邊註解的 tag、`version`、兩份 README。
+README 那一半：表的版本、**四支都要有**的安裝指令、範例裡每一個 `uses:`（這個 Action 釘 CHANGELOG 最新的 tag，
+別人的 Action 釘 40 碼 SHA）。⚠ 2026-12-24 以前它只比「找得到的」：範例改成 `@main`、或某一支的安裝指令整行不見，
+比對的迴圈跑零次、照樣印 ok。
 `--online` 會再去 GitHub 確認那個 tag 真的指到那個 commit（CI 用）。
 
 ### bump.sh
