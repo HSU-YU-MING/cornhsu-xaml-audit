@@ -283,6 +283,40 @@ ok 'scenario CLI: a rule name in capitals is refused' 2 "$(scenario '{"requiredR
 ok 'scenario CLI: a rule list that is not an object is refused' 2 "$(scenario '{"requiredRules":["text-fits"]}')"
 ok 'scenario CLI: policy at the top is refused' 2 "$(scenario '{"policy":{}}')"
 ok 'scenario CLI: no list of required controls is refused' 2 "$(scenario '{"requiredControls":null}')"
+# 情境清單的鍵：打錯一個字，審查者要求的東西就不見了 —— 往寬鬆那邊錯，一定要吵
+scenario_js() { # 用一段 JS 改情境清單（s 是整份），結束碼寫到 stdout、錯誤訊息寫到 $tmp/slog
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    new Function("s", process.argv[3])(s);
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/expectations.json" "$tmp/bad-scenario.json" "$1"
+  node "$here/scripts/scenario.mjs" "$tmp/bad-scenario.json" > /dev/null 2> "$tmp/slog"; echo $?
+}
+ok 'scenario CLI: requiredRules for the four tools, without samples, is read' 0 \
+  "$(scenario_js 'delete s.samples; s.requiredRules = { XamlFit: ["text-fits"] }')"
+ok 'scenario CLI: a misspelled tool under requiredRules is refused' 2 \
+  "$(scenario_js 'delete s.samples; s.requiredRules = { XamlFIt: ["text-fits"] }')"
+has 'scenario CLI: a misspelled tool: says requiredRules' 'requiredRules' "$(cat "$tmp/slog")"
+ok 'scenario CLI: a tool this repository does not know is refused' 2 \
+  "$(scenario_js 'delete s.samples; s.requiredRules.XamlLint = ["x"]')"
+ok 'scenario CLI: a misspelled top-level key is refused' 2 "$(scenario_js 's.requiredRule = s.requiredRules; delete s.requiredRules; delete s.samples')"
+has 'scenario CLI: a misspelled top-level key: names it' '"requiredRule"' "$(cat "$tmp/slog")"
+# 印出來的鍵是被掃的 repo 寫的：換行不能讓後面那段落在行首（那會成為 workflow command）
+scenario_js 's["a\n::error::x"] = 1' > /dev/null
+hasnt 'scenario CLI: an unknown key with a line break is not printed raw' $'\n::error::x' "$(cat "$tmp/slog")"
+scenario_js 's.controls.save["a\n::error::x"] = 1' > /dev/null
+hasnt 'scenario CLI: an unknown policy key with a line break is not printed raw' $'\n::error::x' "$(cat "$tmp/slog")"
+for shape in '[]' '5' 'true' 'null' '"save"'; do
+  ok "scenario CLI: controls of $shape is refused" 2 "$(scenario_js "s.controls = $shape")"
+done
+ok 'scenario CLI: an empty controls object is read' 0 "$(scenario_js 's.controls = {}')"
+for shape in '{}' '[]' '5' 'null' '"x"' '{"pass.json":"whatever"}' '{"pass.json":{}}' '{"pass.json":[]}'; do
+  ok "scenario CLI: samples of $shape is refused" 2 "$(scenario_js "s.samples = $shape")"
+done
+ok 'scenario CLI: a sample name that is a path is refused' 2 "$(scenario_js 's.samples["../pass.json"] = s.samples["pass.json"]')"
+ok 'scenario CLI: a sample with a status it does not know is refused' 2 "$(scenario_js 's.samples["pass.json"]["text-fits"] = "passed"')"
+ok 'scenario CLI: a sample missing a rule is refused' 2 "$(scenario_js 'delete s.samples["pass.json"]["text-fits"]')"
+ok 'scenario CLI: a sample with a rule nobody requires is refused' 2 "$(scenario_js 's.samples["pass.json"]["no-such-rule"] = "pass"')"
+ok 'scenario CLI: every sample status is accepted' 0 "$(scenario_js 'Object.assign(s.samples["pass.json"], { "text-fits": "input-error", "text-contrast": "rule-violation" })')"
 printf '\xef\xbb\xbf' > "$tmp/bom-scenario.json"; cat "$here/samples/screens/expectations.json" >> "$tmp/bom-scenario.json"
 node "$here/scripts/scenario.mjs" "$tmp/bom-scenario.json" > /dev/null 2>&1
 ok 'scenario CLI: a UTF-8 BOM is read' 0 "$?"

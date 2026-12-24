@@ -2,6 +2,19 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **`scripts/scenario.mjs` no longer accepts a scenario list a reviewer's requirement silently fell out of.**
+  A misspelled tool under `requiredRules` (`"XamlFIt"`) or a misspelled top-level key (`"requiredRule"`) used to
+  be read as valid, and every tool reads only its own entry — so that tool's required rules simply disappeared.
+  Both are now an input error (exit 2) that names the key. `controls` and `samples` must be objects (`[]`, `5`,
+  `true` and `null` were accepted), and every entry of `samples` must give one of `pass`, `rule-violation`,
+  `input-error`, `missing-measurement` for exactly the rules in `requiredRules`; an empty `samples` is refused,
+  because every check that walks it would run zero times. The shared validator in `scripts/screen.mjs` now
+  implements `"type": "object"` (the four C# copies always did). Keys taken from the file are printed
+  JSON-quoted, so a line break in one cannot start a workflow command.
+
 ## [0.6.0] - 2026-12-24
 
 - [XamlA11y 0.6.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.6.0).

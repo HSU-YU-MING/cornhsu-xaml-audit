@@ -49,6 +49,10 @@ export function matchesIn(schema, rule, value) {
         && value <= (rule.maximum ?? Infinity);
     case 'boolean':
       return typeof value === 'boolean';
+    // ⚠ 這一格曾經漏掉（落到 default 的 true）：`{"type":"object"}` 收下 []、5、true、null，
+    // 而四份 C# 副本都有這一格 —— 同一份綱要在這支跟那四支是兩種意思。
+    case 'object':
+      return isObject(value);
     default:
       return true;
   }
