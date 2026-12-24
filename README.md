@@ -92,8 +92,9 @@ dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit s
 ## XamlFit needs font metrics
 
 It measures text with the widths of your fonts. Until they are there it is **left out, and the report says so**:
-run `xamlfit fonts export` once and commit the file ([what may be committed](https://github.com/HSU-YU-MING/cornhsu-xamlfit#readme)),
-or use a Windows runner and `fit-export-fonts: "Segoe UI"`. With `tools: contrast, keys, fit, a11y` it always runs.
+run `xamlfit fonts export` once and commit the file ([what may be committed](https://github.com/HSU-YU-MING/cornhsu-xamlfit#readme))
+next to `root` (or name it in `"metrics"` in `xamlfit.config.json`), or use a Windows runner and `fit-export-fonts: "Segoe UI"`.
+A `xamlfit.config.json` that names no metrics file does not count. With `tools: contrast, keys, fit, a11y` it always runs.
 
 ## Inputs
 

@@ -22,7 +22,9 @@ plan() {
 }
 
 mkdir -p "$tmp/ws/src" "$tmp/ws/with" "$tmp/ws/cfg" "$tmp/ws/sub/src"
-: > "$tmp/ws/with/xamlfit.fonts.json.gz"; : > "$tmp/ws/cfg/xamlfit.config.json"; : > "$tmp/ws/sub/xamlfit.fonts.json"
+: > "$tmp/ws/with/xamlfit.fonts.json.gz"; : > "$tmp/ws/sub/xamlfit.fonts.json"
+printf '{\n  "schemaVersion": 1,\n  "metrics" : "fonts/app.fonts.json.gz"\n}\n' > "$tmp/ws/cfg/xamlfit.config.json"
+mkdir -p "$tmp/ws/nometrics"; printf '{ "schemaVersion": 1, "resx": ["Resources"] }\n' > "$tmp/ws/nometrics/xamlfit.config.json"
 all='0 true true true true' three='0 true true false true'
 ok 'auto, no metrics' "$three" "$(plan)"
 has 'auto says XamlFit was left out' '::warning title=XAML audit::XamlFit was not run' "$(cat "$tmp/log")"
@@ -30,6 +32,9 @@ has 'and tells the report' 'fit-note=no font metrics' "$(cat "$tmp/out")"
 ok 'auto, metrics in root' "$all" "$(plan XU_ROOT=with)"
 hasnt 'auto says nothing then' '::warning' "$(cat "$tmp/log")"
 ok 'auto, metrics named in the config' "$all" "$(plan XU_ROOT=cfg)"
+# 有設定檔不等於有字型度量：沒寫 metrics 的設定檔照樣量不了，跑下去就是一個沒有 fit-note 的紅燈
+ok 'auto, a config that names no metrics' "$three" "$(plan XU_ROOT=nometrics)"
+has 'auto, a config that names no metrics: the report says why' 'fit-note=no font metrics' "$(cat "$tmp/out")"
 ok 'auto, metrics in the working directory' "$all" "$(plan XU_WORKDIR=sub)"
 ok 'auto, root elsewhere does not count' "$three" "$(plan XU_WORKDIR=sub/src XU_ROOT=.)"
 ok 'auto, absolute root' "$all" "$(plan "XU_ROOT=$tmp/ws/with")"

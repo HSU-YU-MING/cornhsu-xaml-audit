@@ -42,9 +42,16 @@ if [ "$XU_TOOLS" = auto ]; then
   if [ -n "$XU_FIT_METRICS$XU_FIT_EXPORT_FONTS" ]; then
     fit=true
   else
-    for f in "$dir"/xamlfit.fonts.json.gz "$dir"/xamlfit.fonts.json "$dir"/xamlfit.config.json "$XU_WORKDIR"/xamlfit.fonts.json.gz "$XU_WORKDIR"/xamlfit.fonts.json; do
+    for f in "$dir"/xamlfit.fonts.json.gz "$dir"/xamlfit.fonts.json "$XU_WORKDIR"/xamlfit.fonts.json.gz "$XU_WORKDIR"/xamlfit.fonts.json; do
       [ -f "$f" ] && fit=true
     done
+    # 設定檔只有在它寫了 metrics（指到別的檔名）時才算「有度量」。光有設定檔就跑的話，
+    # 沒寫 metrics 的專案會紅在 XamlFit 找不到度量，而報告上沒有 fit-note —— 看起來像它量到了問題。
+    # 這裡沒有 JSON 剖析器可用（node／jq 都不保證有），所以只找鍵名：誤判的方向是「跑了」，
+    # 而那一支自己會說找不到度量檔，不會變成假綠燈。
+    if [ -f "$dir/xamlfit.config.json" ] && grep -Eq '"metrics"[[:space:]]*:' "$dir/xamlfit.config.json"; then
+      fit=true
+    fi
   fi
   [ "$fit" = true ] || note="no font metrics: run 'xamlfit fonts export' once and commit the file, or set fit-export-fonts on a Windows runner"
 else

@@ -88,8 +88,9 @@ dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit s
 ## XamlFit 要有字型寬度表
 
 它用你的字型寬度量字。還沒有的時候**不會跑，報告會寫沒跑**：
-跑一次 `xamlfit fonts export` 把檔案放進 repo（[什麼可以放](https://github.com/HSU-YU-MING/cornhsu-xamlfit/blob/main/README.zh-Hant.md)），
-或用 Windows 的 runner 加 `fit-export-fonts: "Segoe UI"`。寫 `tools: contrast, keys, fit, a11y` 就一定會跑。
+跑一次 `xamlfit fonts export` 把檔案放進 repo、跟 `root` 放在一起（[什麼可以放](https://github.com/HSU-YU-MING/cornhsu-xamlfit/blob/main/README.zh-Hant.md)；
+或在 `xamlfit.config.json` 的 `"metrics"` 寫它的路徑），或用 Windows 的 runner 加 `fit-export-fonts: "Segoe UI"`。
+只有 `xamlfit.config.json`、裡面沒寫度量檔的，不算有。寫 `tools: contrast, keys, fit, a11y` 就一定會跑。
 
 ## 輸入
 

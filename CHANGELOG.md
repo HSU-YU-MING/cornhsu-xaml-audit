@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Upgrading
+- **`tools: auto` no longer runs XamlFit just because `xamlfit.config.json` exists.** It runs when there are
+  font metrics to measure with, as the README always said: a metrics file next to `root` or in `working-directory`,
+  a config that names one in `"metrics"`, or the `fit-metrics`/`fit-export-fonts` input. A config without
+  `"metrics"` used to start XamlFit, which then failed for want of metrics — a red row with no note saying why.
+  Such a project now shows `XamlFit | not run: no font metrics …`, like one with no config. `tools:` with an
+  explicit list is unchanged.
 - **Shared formats (`schemas/`): two things that were accepted are now refused (exit 2).** Neither changes a
   version number: the screen format is still a draft, and both close a contradiction rather than add a rule.
   - **A scenario name must use the same characters as `combination.scenario` in the screen data**
