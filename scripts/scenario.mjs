@@ -21,6 +21,15 @@ const sampleName = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\.json$/;
  */
 const quoted = key => JSON.stringify(key);
 
+/**
+ * 只報欄位名會讓人想不通的那幾格。情境名稱：清單自己看起來沒錯，錯在畫面資料放不下它
+ * （中文、emoji、空白），而那會讓這份清單底下的每一份錄製都 exit 2。
+ */
+const why = {
+  scenario: `scenario (must match ${scenarioSchema.properties.scenario.pattern}, `
+    + 'the same pattern as combination.scenario in the screen data, or no recording can ever match this list)',
+};
+
 function matches(rule, value) {
   return matchesIn(scenarioSchema, rule, value);
 }
@@ -46,7 +55,7 @@ export function readScenario(path) {
   assertInput(data?.scenarioFormatVersion === scenarioSchema.properties.scenarioFormatVersion.const,
     'scenarioFormatVersion');
   for (const [key, rule] of Object.entries(scenarioSchema.properties)) {
-    assertInput(Object.hasOwn(data, key) ? matches(rule, data[key]) : !scenarioSchema.required.includes(key), key);
+    assertInput(Object.hasOwn(data, key) ? matches(rule, data[key]) : !scenarioSchema.required.includes(key), why[key] ?? key);
   }
   // 頂層打錯一個鍵（`requiredRule`），審查者要求的那一整段就不見了，而閘門照樣綠。
   for (const key of Object.keys(data)) {

@@ -246,6 +246,13 @@ scenario() { # 改情境清單一格，印結束碼
     "$here/samples/screens/expectations.json" "$tmp/bad-scenario.json" "$1"
   node "$here/scripts/scenario.mjs" "$tmp/bad-scenario.json" > /dev/null 2>&1; echo $?
 }
+scenario_js() { # 用一段 JS 改情境清單（s 是整份），結束碼寫到 stdout、錯誤訊息寫到 $tmp/slog
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    new Function("s", process.argv[3])(s);
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/expectations.json" "$tmp/bad-scenario.json" "$1"
+  node "$here/scripts/scenario.mjs" "$tmp/bad-scenario.json" > /dev/null 2> "$tmp/slog"; echo $?
+}
 ok 'scenario CLI: a list with no version is refused' 2 "$(scenario '{"scenarioFormatVersion":null}')"
 ok 'scenario CLI: a version it does not know is refused' 2 "$(scenario '{"scenarioFormatVersion":2}')"
 ok 'scenario CLI: a contrast policy it does not know is refused' 2 "$(scenario '{"controls":{"save":{"textContrast":"exempt"}}}')"
@@ -265,6 +272,20 @@ policy_in_data() {
 ok 'screen CLI: a recording cannot declare its own contrast exemption' 2 "$(policy_in_data textContrast '"exempt-decorative"')"
 ok 'screen CLI: a recording cannot declare ellipsisAllowed' 2 "$(policy_in_data ellipsisAllowed true)"
 ok 'screen CLI: a recording cannot declare singleLine' 2 "$(policy_in_data singleLine true)"
+# 1.9：一段量測都沒有的控制項是輸入錯誤。空的 resourceLookups 是「看了，一次都沒走到」——
+# 它跟別的量測放在一起是實話（XamlKeys 的 no-lookup-reached），單獨一段卻誰都判不了
+screen_js() { # 用一段 JS 改 pass.json（s 是整份），印結束碼
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    new Function("s", process.argv[3])(s);
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/pass.json" "$tmp/screen-js.json" "$1"
+  node "$here/scripts/screen.mjs" "$tmp/screen-js.json" > /dev/null 2>&1; echo $?
+}
+lookup='{"key":"SaveLabel","result":{"state":"Found"}}'
+ok 'screen CLI: a control whose only section is an empty resourceLookups is refused' 2 "$(screen_js 's.controls.push({ id: "only-lookups", resourceLookups: [] })')"
+ok 'screen CLI: a control whose only section is one lookup is read' 0 "$(screen_js "s.controls.push({ id: 'only-lookups', resourceLookups: [$lookup] })")"
+ok 'screen CLI: an empty resourceLookups next to another section is read' 0 "$(screen_js 's.controls.push({ id: "reached-none", accessibility: { state: "notObserved" }, resourceLookups: [] })')"
+ok 'screen CLI: a control with nothing but its id is refused' 2 "$(screen_js 's.controls.push({ id: "bare" })')"
 
 # 情境清單的邊界：鍵、值、中文與 emoji
 ok 'scenario CLI: an exemption a reviewer cannot read as one is refused' 2 "$(scenario '{"controls":{"save":{"exempt":true}}}')"
@@ -276,21 +297,20 @@ ok 'scenario CLI: a control id in Chinese is refused' 2 "$(scenario '{"controls"
 ok 'scenario CLI: a required control id with emoji is refused' 2 "$(scenario '{"requiredControls":["save😀"]}')"
 ok 'scenario CLI: a scenario name with a line break is refused' 2 "$(scenario '{"scenario":"a\nb"}')"
 ok 'scenario CLI: an empty scenario name is refused' 2 "$(scenario '{"scenario":""}')"
-# 情境名稱的中文與 emoji 不寫成「合格」：scenario.schema.json 只擋換行，但畫面資料的 combination.scenario
-# 只收 ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$，這樣命名的清單會讓每一份錄製都成了輸入錯誤（兩份綱要的落差，已回報，產品決定）
+# 情境名稱跟畫面資料的 combination.scenario 同一個 pattern：清單收、畫面資料不收的名字，
+# 底下每一份錄製都會是輸入錯誤 —— 那種清單一開始就該被擋下來，而且要說為什麼
+for name in '偏好設定' 'preferences 😀' 'a b' '.hidden' "$(printf 'a%.0s' {1..81})"; do
+  ok "scenario CLI: a scenario name no recording can carry is refused ($name)" 2 "$(scenario_js "s.scenario = $(node -e 'console.log(JSON.stringify(process.argv[1]))' "$name")")"
+done
+has 'scenario CLI: a scenario name: says it must match the screen data' 'combination.scenario' "$(cat "$tmp/slog")"
+ok 'scenario CLI: a scenario name of 80 characters is read' 0 "$(scenario_js "s.scenario = 'a'.repeat(80)")"
+ok 'scenario CLI: dots, dashes and underscores in a scenario name are read' 0 "$(scenario_js "s.scenario = 'Prefs.v2_dark-mode'")"
 ok 'scenario CLI: an empty rule list is refused' 2 "$(scenario '{"requiredRules":{"XamlFit":[]}}')"
 ok 'scenario CLI: a rule name in capitals is refused' 2 "$(scenario '{"requiredRules":{"XamlFit":["Text-Fits"]}}')"
 ok 'scenario CLI: a rule list that is not an object is refused' 2 "$(scenario '{"requiredRules":["text-fits"]}')"
 ok 'scenario CLI: policy at the top is refused' 2 "$(scenario '{"policy":{}}')"
 ok 'scenario CLI: no list of required controls is refused' 2 "$(scenario '{"requiredControls":null}')"
 # 情境清單的鍵：打錯一個字，審查者要求的東西就不見了 —— 往寬鬆那邊錯，一定要吵
-scenario_js() { # 用一段 JS 改情境清單（s 是整份），結束碼寫到 stdout、錯誤訊息寫到 $tmp/slog
-  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
-    new Function("s", process.argv[3])(s);
-    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
-    "$here/samples/screens/expectations.json" "$tmp/bad-scenario.json" "$1"
-  node "$here/scripts/scenario.mjs" "$tmp/bad-scenario.json" > /dev/null 2> "$tmp/slog"; echo $?
-}
 ok 'scenario CLI: requiredRules for the four tools, without samples, is read' 0 \
   "$(scenario_js 'delete s.samples; s.requiredRules = { XamlFit: ["text-fits"] }')"
 ok 'scenario CLI: a misspelled tool under requiredRules is refused' 2 \

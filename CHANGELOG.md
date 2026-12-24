@@ -4,6 +4,19 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Upgrading
+- **Shared formats (`schemas/`): two things that were accepted are now refused (exit 2).** Neither changes a
+  version number: the screen format is still a draft, and both close a contradiction rather than add a rule.
+  - **A scenario name must use the same characters as `combination.scenario` in the screen data**
+    (`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`). The list used to accept any name without a line break, so a list
+    named in Chinese or with emoji passed — and every recording made under it was then an input error. The
+    message now says why.
+  - **A control whose only measurement is an empty `resourceLookups` is refused**, as rule 1.9 always said
+    (a control must carry at least one measurement). An empty array still means "watched, none reached" and is
+    accepted next to another section.
+- The four tools carry byte-for-byte copies of these files; their drift gates go red until the copies are
+  updated, by design.
+
 ### Fixed
 - **`scripts/scenario.mjs` no longer accepts a scenario list a reviewer's requirement silently fell out of.**
   A misspelled tool under `requiredRules` (`"XamlFIt"`) or a misspelled top-level key (`"requiredRule"`) used to
