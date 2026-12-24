@@ -380,12 +380,16 @@ node "$here/tests/matrix.mjs" test "$tmp/matrix" || fail=$((fail + 1))
 # 兩份 README 的框架表要講同一件事，而且同一列裡不能自相矛盾
 # ⚠ 2026-12-17 真的漂過：XamlA11y 接上 WinUI 的名稱判定之後，這張表還寫著「不稽核」
 node "$here/scripts/verify-framework-matrix.mjs" || fail=$((fail + 1))
+# README 照腳本自己的位置找，不照目前資料夾：從 repo 外面跑 tests/run.sh 不能多一個 ENOENT
+( cd "$tmp" && node "$here/scripts/verify-framework-matrix.mjs" > "$tmp/fmlog" 2>&1 )
+ok 'framework matrix: run from outside the repository' 0 "$?"
 
 # 框架表的守門員自己也要會紅：在複製品裡改一份 README（檔名 sed 運算式…），印結束碼
-frameworks() {
-  rm -rf "$tmp/fm"; mkdir -p "$tmp/fm"; cp "$here/README.md" "$here/README.zh-Hant.md" "$tmp/fm/"
+frameworks() { # 腳本也複製過去：它照自己的位置找 README，目前資料夾刻意放在別的地方
+  rm -rf "$tmp/fm"; mkdir -p "$tmp/fm/scripts"; cp "$here/README.md" "$here/README.zh-Hant.md" "$tmp/fm/"
+  cp "$here/scripts/verify-framework-matrix.mjs" "$tmp/fm/scripts/"
   while [ $# -gt 1 ]; do sed -i -E "$2" "$tmp/fm/$1"; shift 2; done
-  ( cd "$tmp/fm" && node "$here/scripts/verify-framework-matrix.mjs" > "$tmp/fmlog" 2>&1 ); echo $?
+  ( cd "$tmp" && node "$tmp/fm/scripts/verify-framework-matrix.mjs" > "$tmp/fmlog" 2>&1 ); echo $?
 }
 ok 'framework matrix: the copies agree' 0 "$(frameworks)"
 ok 'framework matrix: one framework in two cells of a row' 1 "$(frameworks \
@@ -394,6 +398,14 @@ has 'framework matrix: names the framework' 'WPF' "$(cat "$tmp/fmlog")"
 ok 'framework matrix: a framework only one README has' 1 "$(frameworks README.md 's/^(\| \[XamlContrast\].*\| )Xamarin\.Forms \|$/\1Xamarin.Forms, Uno |/')"
 ok 'framework matrix: the same framework in another cell in one README' 1 "$(frameworks \
   README.zh-Hant.md 's/^(\| \[XamlA11y\].*\| )— \| Xamarin\.Forms \|$/\1Xamarin.Forms | — |/')"
+# 斜線寫在一起的（WinUI/UWP）也是兩個框架：同一列另一格再寫 UWP 就是自相矛盾
+ok 'framework matrix: a framework inside a slash pair and in another cell' 1 "$(frameworks \
+  README.md 's/^(\| \[XamlContrast\].*\| )Xamarin\.Forms \|$/\1Xamarin.Forms, UWP |/' \
+  README.zh-Hant.md 's/^(\| \[XamlContrast\].*\| )Xamarin\.Forms \|$/\1Xamarin.Forms、UWP |/')"
+has 'framework matrix: a slash pair: names the framework' 'UWP 同時在' "$(cat "$tmp/fmlog")"
+ok 'framework matrix: a full-width slash is a pair too' 1 "$(frameworks \
+  README.md 's/^(\| \[XamlKeys\]\([^)]*\) \| )WPF, WinUI\/UWP/\1WPF, WinUI／UWP, UWP/' \
+  README.zh-Hant.md 's/^(\| \[XamlKeys\]\([^)]*\) \| )WPF、WinUI／UWP/\1WPF、WinUI／UWP、UWP/')"
 ok 'framework matrix: a row only one README has' 1 "$(frameworks README.zh-Hant.md '/^\| \[XamlA11y\].*Xamarin\.Forms \|$/d')"
 # 下面三案要對到守門那一句：只看結束碼的話，守門拿掉之後腳本當掉（TypeError）也是 1，或是別的檢查先紅
 ok 'framework matrix: no table' 1 "$(frameworks README.zh-Hant.md 's/不稽核 \|$/略過 |/')"

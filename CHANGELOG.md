@@ -24,6 +24,10 @@ This project follows [Semantic Versioning](https://semver.org/).
   updated, by design.
 
 ### Fixed
+- `scripts/verify-framework-matrix.mjs` splits `WinUI/UWP` (and `WinUI／UWP`) into two frameworks, so a row that reads
+  UWP in one cell and names it as not audited in another is caught; it used to see one opaque token. It also finds
+  the READMEs next to itself rather than in the current folder, so `tests/run.sh` run from outside the repository
+  no longer reports an extra failure.
 - **`scripts/verify-pins.sh` no longer passes when what it checks is missing.** It compared only what it
   found, so a README example pinned to `@main`, an example removed altogether, or a tool's install command
   deleted left its loops with nothing to compare and it printed `ok`. Each README must now have the example, an
