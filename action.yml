@@ -26,7 +26,7 @@ inputs:
     required: false
     default: 'auto'
   fail-on:
-    description: 'fail or warn, for all the tools. Omit for the config files and each tool''s own default (XamlContrast: warn, the others: fail)'
+    description: 'fail or warn, for all the tools. Omit for each tool''s own: XamlContrast and XamlKeys read failOn from their config file (else warn and fail); XamlFit and XamlA11y have no such setting and use fail'
     required: false
     default: ''
   contrast-baseline:
@@ -50,7 +50,7 @@ inputs:
     required: false
     default: ''
   fit-metrics:
-    description: 'XamlFit: font metrics file (default: its config file, else the file in root)'
+    description: 'XamlFit: font metrics file (default: its config file''s metrics, else xamlfit.fonts.json(.gz) in root or the working directory)'
     required: false
     default: ''
   fit-export-fonts:

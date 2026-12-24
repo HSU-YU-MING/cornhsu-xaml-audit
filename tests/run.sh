@@ -22,7 +22,9 @@ plan() {
 }
 
 mkdir -p "$tmp/ws/src" "$tmp/ws/with" "$tmp/ws/cfg" "$tmp/ws/sub/src"
-: > "$tmp/ws/with/xamlfit.fonts.json.gz"; : > "$tmp/ws/cfg/xamlfit.config.json"; : > "$tmp/ws/sub/xamlfit.fonts.json"
+: > "$tmp/ws/with/xamlfit.fonts.json.gz"; : > "$tmp/ws/sub/xamlfit.fonts.json"
+printf '{\n  "schemaVersion": 1,\n  "metrics" : "fonts/app.fonts.json.gz"\n}\n' > "$tmp/ws/cfg/xamlfit.config.json"
+mkdir -p "$tmp/ws/nometrics"; printf '{ "schemaVersion": 1, "resx": ["Resources"] }\n' > "$tmp/ws/nometrics/xamlfit.config.json"
 all='0 true true true true' three='0 true true false true'
 ok 'auto, no metrics' "$three" "$(plan)"
 has 'auto says XamlFit was left out' '::warning title=XAML audit::XamlFit was not run' "$(cat "$tmp/log")"
@@ -30,6 +32,9 @@ has 'and tells the report' 'fit-note=no font metrics' "$(cat "$tmp/out")"
 ok 'auto, metrics in root' "$all" "$(plan XU_ROOT=with)"
 hasnt 'auto says nothing then' '::warning' "$(cat "$tmp/log")"
 ok 'auto, metrics named in the config' "$all" "$(plan XU_ROOT=cfg)"
+# 有設定檔不等於有字型度量：沒寫 metrics 的設定檔照樣量不了，跑下去就是一個沒有 fit-note 的紅燈
+ok 'auto, a config that names no metrics' "$three" "$(plan XU_ROOT=nometrics)"
+has 'auto, a config that names no metrics: the report says why' 'fit-note=no font metrics' "$(cat "$tmp/out")"
 ok 'auto, metrics in the working directory' "$all" "$(plan XU_WORKDIR=sub)"
 ok 'auto, root elsewhere does not count' "$three" "$(plan XU_WORKDIR=sub/src XU_ROOT=.)"
 ok 'auto, absolute root' "$all" "$(plan "XU_ROOT=$tmp/ws/with")"
@@ -202,6 +207,52 @@ start; four
 ok 'an unknown outcome is not a pass' 1 "$(report XU_CONTRAST=success XU_KEYS=neutral XU_FIT=success XU_A11Y=success)"
 has 'an unknown outcome is shown' '| XamlKeys | :warning: neutral |' "$(text)"
 
+# 表格那一格照工具的退出碼標，不只抄第 3 行：XamlContrast 在 exit 3 時第 3 行寫 FAIL，
+# 「看得太少不能信」跟「找到問題」在留言上就長得一樣。XamlKeys 的寫法（:warning:、" - "）跟另外三支不同，也要認得
+coded() { # 工具 退出碼 第 3 行
+  printf '{"findings":[],"exitCode":%s}\n' "$2" > "$RUNNER_TEMP/$1-report.json"
+  printf '## %s\n\n%s\n\nbody\n' "$1" "$3" > "$RUNNER_TEMP/$1-report.md"
+}
+row() { grep "^| $1 |" "$RUNNER_TEMP/xaml-audit.md"; }
+start; coded xamlcontrast 3 '❌ **FAIL** · 0 fail, 0 warn · 0 text-on-background pair(s) across 2 file(s)'
+ok 'exit 3 is not a pass' 1 "$(report XU_CONTRAST=failure)"
+ok 'exit 3 with FAIL on line 3 says NOT TRUSTWORTHY' '| XamlContrast | :warning: **NOT TRUSTWORTHY** (exit 3) · 0 fail, 0 warn · 0 text-on-background pair(s) across 2 file(s) |' "$(row XamlContrast)"
+start; coded xamlkeys 3 ':warning: **NOT TRUSTWORTHY** - **0 fail**, 0 warn, 0 info - 3 XAML file(s); merged dictionaries resolved 0/4 (0.0%)'
+report XU_KEYS=failure > /dev/null
+ok 'exit 3 in the XamlKeys wording is said once' '| XamlKeys | :warning: **NOT TRUSTWORTHY** (exit 3) · **0 fail**, 0 warn, 0 info - 3 XAML file(s); merged dictionaries resolved 0/4 (0.0%) |' "$(row XamlKeys)"
+start; coded xamlkeys 1 ':x: **FAIL** - **1 fail**, 0 warn, 0 info - 3 XAML file(s)'
+report XU_KEYS=failure > /dev/null
+ok 'exit 1 in the XamlKeys wording' '| XamlKeys | :x: **FAIL** · **1 fail**, 0 warn, 0 info - 3 XAML file(s) |' "$(row XamlKeys)"
+start; coded xamlfit 3 '⚠️ **NOT TRUSTWORTHY** (exit 3) · **0 fail**, 0 warn, 0 info · 0 measurement(s)'
+report XU_FIT=failure > /dev/null
+ok 'exit 3 in the XamlFit wording is said once' '| XamlFit | :warning: **NOT TRUSTWORTHY** (exit 3) · **0 fail**, 0 warn, 0 info · 0 measurement(s) |' "$(row XamlFit)"
+start; coded xamla11y 0 '✅ **PASS** · **0 fail**, 0 warn'
+ok 'exit 0 passes' 0 "$(report XU_A11Y=success)"
+ok 'exit 0 says PASS' '| XamlA11y | :white_check_mark: **PASS** · **0 fail**, 0 warn |' "$(row XamlA11y)"
+start; coded xamla11y 3 '✅ **PASS** · **0 fail**'
+ok 'a report that says exit 3 is not a pass, whatever the step outcome' 1 "$(report XU_A11Y=success)"
+start; coded xamlkeys 1 'no verdict here'
+report XU_KEYS=failure > /dev/null
+ok 'a line 3 without a verdict is kept after the label' '| XamlKeys | :x: **FAIL** · no verdict here |' "$(row XamlKeys)"
+start; printf '{"findings":[],"exitCode":3}\n' > "$RUNNER_TEMP/xamlcontrast-report.json"
+report XU_CONTRAST=failure > /dev/null
+ok 'exit 3 without Markdown is still labelled' '| XamlContrast | :warning: **NOT TRUSTWORTHY** (exit 3) (Markdown report unavailable) |' "$(row XamlContrast)"
+start; coded xamlkeys 2 ':x: **FAIL**'
+report XU_KEYS=failure > /dev/null
+ok 'another exit code is named' '| XamlKeys | :x: **exit 2** |' "$(row XamlKeys)"
+for odd in '"3"' '3.5' 'null' '-1'; do
+  start; printf '{"findings":[],"exitCode":%s}\n' "$odd" > "$RUNNER_TEMP/xamlkeys-report.json"; printf '## k\n\nPASS k\n' > "$RUNNER_TEMP/xamlkeys-report.md"
+  report XU_KEYS=success > /dev/null
+  ok "an exitCode of $odd is ignored, line 3 is shown as it is" '| XamlKeys | PASS k |' "$(row XamlKeys)"
+done
+if command -v jq > /dev/null; then
+  start; coded xamlcontrast 3 '❌ **FAIL** · 0 fail'
+  ok 'jq: exit 3 is not a pass' 1 "$(report XU_CONTRAST=failure XU_REPORT_READER=jq)"
+  ok 'jq: exit 3 says NOT TRUSTWORTHY' '| XamlContrast | :warning: **NOT TRUSTWORTHY** (exit 3) · 0 fail |' "$(row XamlContrast)"
+  start; json xamlkeys
+  ok 'jq: a report without exitCode still passes' 0 "$(report XU_KEYS=success XU_REPORT_READER=jq)"
+fi
+
 for trace in operation-complete operation-interrupted; do
   output=$(node "$here/scripts/screen.mjs" "$here/samples/screens/$trace.json" 2>&1)
   ok "screen CLI: $trace exits 0" 0 "$?"
@@ -246,6 +297,13 @@ scenario() { # 改情境清單一格，印結束碼
     "$here/samples/screens/expectations.json" "$tmp/bad-scenario.json" "$1"
   node "$here/scripts/scenario.mjs" "$tmp/bad-scenario.json" > /dev/null 2>&1; echo $?
 }
+scenario_js() { # 用一段 JS 改情境清單（s 是整份），結束碼寫到 stdout、錯誤訊息寫到 $tmp/slog
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    new Function("s", process.argv[3])(s);
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/expectations.json" "$tmp/bad-scenario.json" "$1"
+  node "$here/scripts/scenario.mjs" "$tmp/bad-scenario.json" > /dev/null 2> "$tmp/slog"; echo $?
+}
 ok 'scenario CLI: a list with no version is refused' 2 "$(scenario '{"scenarioFormatVersion":null}')"
 ok 'scenario CLI: a version it does not know is refused' 2 "$(scenario '{"scenarioFormatVersion":2}')"
 ok 'scenario CLI: a contrast policy it does not know is refused' 2 "$(scenario '{"controls":{"save":{"textContrast":"exempt"}}}')"
@@ -265,6 +323,20 @@ policy_in_data() {
 ok 'screen CLI: a recording cannot declare its own contrast exemption' 2 "$(policy_in_data textContrast '"exempt-decorative"')"
 ok 'screen CLI: a recording cannot declare ellipsisAllowed' 2 "$(policy_in_data ellipsisAllowed true)"
 ok 'screen CLI: a recording cannot declare singleLine' 2 "$(policy_in_data singleLine true)"
+# 1.9：一段量測都沒有的控制項是輸入錯誤。空的 resourceLookups 是「看了，一次都沒走到」——
+# 它跟別的量測放在一起是實話（XamlKeys 的 no-lookup-reached），單獨一段卻誰都判不了
+screen_js() { # 用一段 JS 改 pass.json（s 是整份），印結束碼
+  node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync(process.argv[1]));
+    new Function("s", process.argv[3])(s);
+    fs.writeFileSync(process.argv[2], JSON.stringify(s));' \
+    "$here/samples/screens/pass.json" "$tmp/screen-js.json" "$1"
+  node "$here/scripts/screen.mjs" "$tmp/screen-js.json" > /dev/null 2>&1; echo $?
+}
+lookup='{"key":"SaveLabel","result":{"state":"Found"}}'
+ok 'screen CLI: a control whose only section is an empty resourceLookups is refused' 2 "$(screen_js 's.controls.push({ id: "only-lookups", resourceLookups: [] })')"
+ok 'screen CLI: a control whose only section is one lookup is read' 0 "$(screen_js "s.controls.push({ id: 'only-lookups', resourceLookups: [$lookup] })")"
+ok 'screen CLI: an empty resourceLookups next to another section is read' 0 "$(screen_js 's.controls.push({ id: "reached-none", accessibility: { state: "notObserved" }, resourceLookups: [] })')"
+ok 'screen CLI: a control with nothing but its id is refused' 2 "$(screen_js 's.controls.push({ id: "bare" })')"
 
 # 情境清單的邊界：鍵、值、中文與 emoji
 ok 'scenario CLI: an exemption a reviewer cannot read as one is refused' 2 "$(scenario '{"controls":{"save":{"exempt":true}}}')"
@@ -276,13 +348,46 @@ ok 'scenario CLI: a control id in Chinese is refused' 2 "$(scenario '{"controls"
 ok 'scenario CLI: a required control id with emoji is refused' 2 "$(scenario '{"requiredControls":["save😀"]}')"
 ok 'scenario CLI: a scenario name with a line break is refused' 2 "$(scenario '{"scenario":"a\nb"}')"
 ok 'scenario CLI: an empty scenario name is refused' 2 "$(scenario '{"scenario":""}')"
-# 情境名稱的中文與 emoji 不寫成「合格」：scenario.schema.json 只擋換行，但畫面資料的 combination.scenario
-# 只收 ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$，這樣命名的清單會讓每一份錄製都成了輸入錯誤（兩份綱要的落差，已回報，產品決定）
+# 情境名稱跟畫面資料的 combination.scenario 同一個 pattern：清單收、畫面資料不收的名字，
+# 底下每一份錄製都會是輸入錯誤 —— 那種清單一開始就該被擋下來，而且要說為什麼
+for name in '偏好設定' 'preferences 😀' 'a b' '.hidden' "$(printf 'a%.0s' {1..81})"; do
+  ok "scenario CLI: a scenario name no recording can carry is refused ($name)" 2 "$(scenario_js "s.scenario = $(node -e 'console.log(JSON.stringify(process.argv[1]))' "$name")")"
+done
+has 'scenario CLI: a scenario name: says it must match the screen data' 'combination.scenario' "$(cat "$tmp/slog")"
+ok 'scenario CLI: a scenario name of 80 characters is read' 0 "$(scenario_js "s.scenario = 'a'.repeat(80)")"
+ok 'scenario CLI: dots, dashes and underscores in a scenario name are read' 0 "$(scenario_js "s.scenario = 'Prefs.v2_dark-mode'")"
 ok 'scenario CLI: an empty rule list is refused' 2 "$(scenario '{"requiredRules":{"XamlFit":[]}}')"
 ok 'scenario CLI: a rule name in capitals is refused' 2 "$(scenario '{"requiredRules":{"XamlFit":["Text-Fits"]}}')"
 ok 'scenario CLI: a rule list that is not an object is refused' 2 "$(scenario '{"requiredRules":["text-fits"]}')"
 ok 'scenario CLI: policy at the top is refused' 2 "$(scenario '{"policy":{}}')"
 ok 'scenario CLI: no list of required controls is refused' 2 "$(scenario '{"requiredControls":null}')"
+# 情境清單的鍵：打錯一個字，審查者要求的東西就不見了 —— 往寬鬆那邊錯，一定要吵
+ok 'scenario CLI: requiredRules for the four tools, without samples, is read' 0 \
+  "$(scenario_js 'delete s.samples; s.requiredRules = { XamlFit: ["text-fits"] }')"
+ok 'scenario CLI: a misspelled tool under requiredRules is refused' 2 \
+  "$(scenario_js 'delete s.samples; s.requiredRules = { XamlFIt: ["text-fits"] }')"
+has 'scenario CLI: a misspelled tool: says requiredRules' 'requiredRules' "$(cat "$tmp/slog")"
+ok 'scenario CLI: a tool this repository does not know is refused' 2 \
+  "$(scenario_js 'delete s.samples; s.requiredRules.XamlLint = ["x"]')"
+ok 'scenario CLI: a misspelled top-level key is refused' 2 "$(scenario_js 's.requiredRule = s.requiredRules; delete s.requiredRules; delete s.samples')"
+has 'scenario CLI: a misspelled top-level key: names it' '"requiredRule"' "$(cat "$tmp/slog")"
+# 印出來的鍵是被掃的 repo 寫的：換行不能讓後面那段落在行首（那會成為 workflow command）
+scenario_js 's["a\n::error::x"] = 1' > /dev/null
+hasnt 'scenario CLI: an unknown key with a line break is not printed raw' $'\n::error::x' "$(cat "$tmp/slog")"
+scenario_js 's.controls.save["a\n::error::x"] = 1' > /dev/null
+hasnt 'scenario CLI: an unknown policy key with a line break is not printed raw' $'\n::error::x' "$(cat "$tmp/slog")"
+for shape in '[]' '5' 'true' 'null' '"save"'; do
+  ok "scenario CLI: controls of $shape is refused" 2 "$(scenario_js "s.controls = $shape")"
+done
+ok 'scenario CLI: an empty controls object is read' 0 "$(scenario_js 's.controls = {}')"
+for shape in '{}' '[]' '5' 'null' '"x"' '{"pass.json":"whatever"}' '{"pass.json":{}}' '{"pass.json":[]}'; do
+  ok "scenario CLI: samples of $shape is refused" 2 "$(scenario_js "s.samples = $shape")"
+done
+ok 'scenario CLI: a sample name that is a path is refused' 2 "$(scenario_js 's.samples["../pass.json"] = s.samples["pass.json"]')"
+ok 'scenario CLI: a sample with a status it does not know is refused' 2 "$(scenario_js 's.samples["pass.json"]["text-fits"] = "passed"')"
+ok 'scenario CLI: a sample missing a rule is refused' 2 "$(scenario_js 'delete s.samples["pass.json"]["text-fits"]')"
+ok 'scenario CLI: a sample with a rule nobody requires is refused' 2 "$(scenario_js 's.samples["pass.json"]["no-such-rule"] = "pass"')"
+ok 'scenario CLI: every sample status is accepted' 0 "$(scenario_js 'Object.assign(s.samples["pass.json"], { "text-fits": "input-error", "text-contrast": "rule-violation" })')"
 printf '\xef\xbb\xbf' > "$tmp/bom-scenario.json"; cat "$here/samples/screens/expectations.json" >> "$tmp/bom-scenario.json"
 node "$here/scripts/scenario.mjs" "$tmp/bom-scenario.json" > /dev/null 2>&1
 ok 'scenario CLI: a UTF-8 BOM is read' 0 "$?"
@@ -321,12 +426,16 @@ node "$here/tests/matrix.mjs" test "$tmp/matrix" || fail=$((fail + 1))
 # 兩份 README 的框架表要講同一件事，而且同一列裡不能自相矛盾
 # ⚠ 2026-12-17 真的漂過：XamlA11y 接上 WinUI 的名稱判定之後，這張表還寫著「不稽核」
 node "$here/scripts/verify-framework-matrix.mjs" || fail=$((fail + 1))
+# README 照腳本自己的位置找，不照目前資料夾：從 repo 外面跑 tests/run.sh 不能多一個 ENOENT
+( cd "$tmp" && node "$here/scripts/verify-framework-matrix.mjs" > "$tmp/fmlog" 2>&1 )
+ok 'framework matrix: run from outside the repository' 0 "$?"
 
 # 框架表的守門員自己也要會紅：在複製品裡改一份 README（檔名 sed 運算式…），印結束碼
-frameworks() {
-  rm -rf "$tmp/fm"; mkdir -p "$tmp/fm"; cp "$here/README.md" "$here/README.zh-Hant.md" "$tmp/fm/"
+frameworks() { # 腳本也複製過去：它照自己的位置找 README，目前資料夾刻意放在別的地方
+  rm -rf "$tmp/fm"; mkdir -p "$tmp/fm/scripts"; cp "$here/README.md" "$here/README.zh-Hant.md" "$tmp/fm/"
+  cp "$here/scripts/verify-framework-matrix.mjs" "$tmp/fm/scripts/"
   while [ $# -gt 1 ]; do sed -i -E "$2" "$tmp/fm/$1"; shift 2; done
-  ( cd "$tmp/fm" && node "$here/scripts/verify-framework-matrix.mjs" > "$tmp/fmlog" 2>&1 ); echo $?
+  ( cd "$tmp" && node "$tmp/fm/scripts/verify-framework-matrix.mjs" > "$tmp/fmlog" 2>&1 ); echo $?
 }
 ok 'framework matrix: the copies agree' 0 "$(frameworks)"
 ok 'framework matrix: one framework in two cells of a row' 1 "$(frameworks \
@@ -335,6 +444,14 @@ has 'framework matrix: names the framework' 'WPF' "$(cat "$tmp/fmlog")"
 ok 'framework matrix: a framework only one README has' 1 "$(frameworks README.md 's/^(\| \[XamlContrast\].*\| )Xamarin\.Forms \|$/\1Xamarin.Forms, Uno |/')"
 ok 'framework matrix: the same framework in another cell in one README' 1 "$(frameworks \
   README.zh-Hant.md 's/^(\| \[XamlA11y\].*\| )— \| Xamarin\.Forms \|$/\1Xamarin.Forms | — |/')"
+# 斜線寫在一起的（WinUI/UWP）也是兩個框架：同一列另一格再寫 UWP 就是自相矛盾
+ok 'framework matrix: a framework inside a slash pair and in another cell' 1 "$(frameworks \
+  README.md 's/^(\| \[XamlContrast\].*\| )Xamarin\.Forms \|$/\1Xamarin.Forms, UWP |/' \
+  README.zh-Hant.md 's/^(\| \[XamlContrast\].*\| )Xamarin\.Forms \|$/\1Xamarin.Forms、UWP |/')"
+has 'framework matrix: a slash pair: names the framework' 'UWP 同時在' "$(cat "$tmp/fmlog")"
+ok 'framework matrix: a full-width slash is a pair too' 1 "$(frameworks \
+  README.md 's/^(\| \[XamlKeys\]\([^)]*\) \| )WPF, WinUI\/UWP/\1WPF, WinUI／UWP, UWP/' \
+  README.zh-Hant.md 's/^(\| \[XamlKeys\]\([^)]*\) \| )WPF、WinUI／UWP/\1WPF、WinUI／UWP、UWP/')"
 ok 'framework matrix: a row only one README has' 1 "$(frameworks README.zh-Hant.md '/^\| \[XamlA11y\].*Xamarin\.Forms \|$/d')"
 # 下面三案要對到守門那一句：只看結束碼的話，守門拿掉之後腳本當掉（TypeError）也是 1，或是別的檢查先紅
 ok 'framework matrix: no table' 1 "$(frameworks README.zh-Hant.md 's/不稽核 \|$/略過 |/')"
@@ -370,6 +487,17 @@ ok 'pins: a Marketplace description of 125 characters or more' 1 "$(pins action.
 has 'pins: the description: says how long' 'the Marketplace takes fewer than 125' "$(cat "$tmp/plog")"
 ok 'pins: the README example is behind the CHANGELOG' 1 "$(pins README.md 's/xaml-audit@v[0-9.]+/xaml-audit@v9.9.9/')"
 has 'pins: the README example: says which' 'README.md pins v9.9.9' "$(cat "$tmp/plog")"
+# 目標不見的時候也要紅：比對的東西一個都沒找到，迴圈跑零次，原本會印 ok
+ok 'pins: the README example pins a branch' 1 "$(pins README.md 's/xaml-audit@v[0-9.]+/xaml-audit@main/')"
+has 'pins: the README example pins a branch: says which' 'README.md uses HSU-YU-MING/cornhsu-xaml-audit@main' "$(cat "$tmp/plog")"
+ok 'pins: the README example is gone' 1 "$(pins README.zh-Hant.md '/cornhsu-xaml-audit@/d')"
+has 'pins: the README example is gone: says so' 'README.zh-Hant.md has no example' "$(cat "$tmp/plog")"
+for t in XamlContrast XamlKeys XamlFit XamlA11y; do
+  ok "pins: no install command for $t" 1 "$(pins README.md "/Cornhsu\.$t --version/d")"
+  has "pins: no install command for $t: says so" "README.md has no install command for $t" "$(cat "$tmp/plog")"
+done
+ok 'pins: an action in the README example on a moving tag' 1 "$(pins README.md 's/(actions\/checkout@)[0-9a-f]{40} # v[0-9.]+/\1v7/')"
+has 'pins: an action on a moving tag: says which' 'README.md uses actions/checkout@v7' "$(cat "$tmp/plog")"
 
 if [ "${XU_SKIP_GIT_TESTS:-0}" = 1 ]; then
   echo 'Skipped Git-backed bump tests (XU_SKIP_GIT_TESTS=1)'

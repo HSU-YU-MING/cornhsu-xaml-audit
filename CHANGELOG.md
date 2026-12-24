@@ -2,6 +2,64 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Upgrading
+- **`tools: auto` no longer runs XamlFit just because `xamlfit.config.json` exists.** It runs when there are
+  font metrics to measure with, as the README always said: a metrics file next to `root` or in `working-directory`,
+  a config that names one in `"metrics"`, or the `fit-metrics`/`fit-export-fonts` input. A config without
+  `"metrics"` used to start XamlFit, which then failed for want of metrics — a red row with no note saying why.
+  Such a project now shows `XamlFit | not run: no font metrics …`, like one with no config. `tools:` with an
+  explicit list is unchanged.
+- **Shared formats (`schemas/`): two things that were accepted are now refused (exit 2).** Neither changes a
+  version number: the screen format is still a draft, and both close a contradiction rather than add a rule.
+  - **A scenario name must use the same characters as `combination.scenario` in the screen data**
+    (`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`). The list used to accept any name without a line break, so a list
+    named in Chinese or with emoji passed — and every recording made under it was then an input error. The
+    message now says why.
+  - **A control whose only measurement is an empty `resourceLookups` is refused**, as rule 1.9 always said
+    (a control must carry at least one measurement). An empty array still means "watched, none reached" and is
+    accepted next to another section.
+- The four tools carry byte-for-byte copies of these files; their drift gates go red until the copies are
+  updated, by design.
+
+### Fixed
+- `fail-on` (action.yml and both READMEs) says what each tool really does when it is left empty: XamlContrast and
+  XamlKeys read `failOn` from their config file; XamlFit and XamlA11y have no such setting and use `fail`. It used
+  to say "the config files" for all four. The input table no longer gives `fit-export-fonts` a config-file default
+  (there is none; it is Windows-only), and `fit-metrics` names the working directory as the last place looked.
+- **The PR comment's table labels each tool from its own exit code, not from line 3 of its Markdown report.**
+  XamlContrast writes FAIL on that line at exit 3, so "saw too little to be trusted" and "found problems" looked
+  the same in the comment, although the README says they are told apart. Each row now starts with PASS, FAIL, or
+  NOT TRUSTWORTHY (exit 3), read from `exitCode` in the tool's JSON report (all four write it), followed by the
+  counts from line 3 with the tool's own verdict taken off. A report whose `exitCode` is not 0 never counts as a
+  pass, whatever the step's outcome. A report without `exitCode` is shown as before.
+- `scripts/verify-framework-matrix.mjs` splits `WinUI/UWP` (and `WinUI／UWP`) into two frameworks, so a row that reads
+  UWP in one cell and names it as not audited in another is caught; it used to see one opaque token. It also finds
+  the READMEs next to itself rather than in the current folder, so `tests/run.sh` run from outside the repository
+  no longer reports an extra failure.
+- **`scripts/verify-pins.sh` no longer passes when what it checks is missing.** It compared only what it
+  found, so a README example pinned to `@main`, an example removed altogether, or a tool's install command
+  deleted left its loops with nothing to compare and it printed `ok`. Each README must now have the example, an
+  install command for each of the four tools, this action pinned to the latest released tag, and every other
+  action pinned to a 40-character commit SHA.
+- README: the example workflow pins `actions/checkout` to a commit SHA, like every action in this repository,
+  instead of the moving tag `v7`. A new section says which events to run the action on: not `pull_request_target`,
+  nor `workflow_run` with the pull request's code checked out, because the four tools' actions install their tool
+  inside the checked-out workspace (being fixed in the tools; this action picks it up when their pins move).
+- README, "An existing project": XamlFit's baseline command and `fit-baseline` are shown with the other three,
+  with the one thing it needs first (its font metrics). The text said to write a baseline for each tool and then
+  gave three.
+- **`scripts/scenario.mjs` no longer accepts a scenario list a reviewer's requirement silently fell out of.**
+  A misspelled tool under `requiredRules` (`"XamlFIt"`) or a misspelled top-level key (`"requiredRule"`) used to
+  be read as valid, and every tool reads only its own entry — so that tool's required rules simply disappeared.
+  Both are now an input error (exit 2) that names the key. `controls` and `samples` must be objects (`[]`, `5`,
+  `true` and `null` were accepted), and every entry of `samples` must give one of `pass`, `rule-violation`,
+  `input-error`, `missing-measurement` for exactly the rules in `requiredRules`; an empty `samples` is refused,
+  because every check that walks it would run zero times. The shared validator in `scripts/screen.mjs` now
+  implements `"type": "object"` (the four C# copies always did). Keys taken from the file are printed
+  JSON-quoted, so a line break in one cannot start a workflow command.
+
 ## [0.6.0] - 2026-12-24
 
 - [XamlA11y 0.6.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.6.0).

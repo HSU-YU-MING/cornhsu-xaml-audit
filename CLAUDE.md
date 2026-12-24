@@ -14,7 +14,7 @@
 |---|---|---|
 | 產出 | NuGet 套件（有的還有 npm） | **沒有套件**，使用者直接 `uses: HSU-YU-MING/cornhsu-xaml-audit@v0.1.2` |
 | 發版 | 推 tag → `release.yml` build、pack、Trusted Publishing | 推 tag，再手動建 GitHub Release（Marketplace 認 Release、不認 tag），**沒有 release workflow** |
-| tag | Parity／XamlContrast 有移動式 `v2`／`v1` | **tag 推出去就不要移動它** |
+| tag | Parity、XamlContrast 都有移動式 major tag（`v1`、`v2`；XamlContrast 現在是 `v2`，`v1` 停在 1.11.1） | **tag 推出去就不要移動它** |
 
 所以這裡沒有 csproj、沒有版本欄位、沒有 `0.0.0-dev` 那套。**四件套的版本只寫在這個 repo**，而且只寫在 `action.yml`。
 
@@ -49,6 +49,9 @@ with:
 **關掉那個 PR，改跑 `bash scripts/bump.sh <工具> <版本>`**，不要手動把 `version` 補上去（兩份 README 的表與安裝指令也要跟著改，腳本才知道全部要改哪裡）。
 
 `verify-pins.sh` 比對四樣：`uses` 釘的 commit、旁邊註解的 tag、`version`、兩份 README。
+README 那一半：表的版本、**四支都要有**的安裝指令、範例裡每一個 `uses:`（這個 Action 釘 CHANGELOG 最新的 tag，
+別人的 Action 釘 40 碼 SHA）。⚠ 2026-12-24 以前它只比「找得到的」：範例改成 `@main`、或某一支的安裝指令整行不見，
+比對的迴圈跑零次、照樣印 ok。
 `--online` 會再去 GitHub 確認那個 tag 真的指到那個 commit（CI 用）。
 
 ### bump.sh
@@ -88,6 +91,9 @@ bash scripts/bump.sh XamlContrast 1.12.0 --minor    # 那一支的 CHANGELOG 有
 `report.sh` 判定一支算不算過，看的是 `$RUNNER_TEMP/<工具>-report.json` 有沒有一個 `findings` 陣列
 （`scripts/check-static-report.mjs`，沒有 node 就退回 `jq`）。**outcome 成功卻沒有結構化報告，一律不算看過。**
 Markdown 的第 3 行只拿來填表格給人看。
+⚠ **表格那一格的判定照 JSON 的 `exitCode` 標**（四支都寫；3 → NOT TRUSTWORTHY），第 3 行只留開頭粗體判定後面的數字。
+2026-12-24 以前直接抄第 3 行，而 XamlContrast 在 exit 3 時寫的是 FAIL —— 留言上「看太少」跟「有問題」長得一樣。
+第 3 行各支寫法不同（XamlKeys 用 `:warning:` 與 ` - `），認不出判定就整行照留；`exitCode` 不是 0 一律不算過。
 
 ⚠ **node 與 jq 都沒有的 runner（自架）驗不了報告，那不是「它沒產出報告」。**
 訊息分開寫（`report not validated (install Node.js 18+ or jq…)`），不然使用者會去翻那一支的日誌，
@@ -149,6 +155,14 @@ Markdown 的第 3 行只拿來填表格給人看。
   - ⚠ **光拿綱要比對不夠，而且這不是偷懶**：五支驗證器（這支加四份手寫的 C# 副本）都沒有實作
     `additionalProperties` 與 `patternProperties`，而 `controls` 與 `samples` 的鍵是任意的。
     那兩段的形狀與「不認得的鍵要拒收」一律寫在程式裡。寫進綱要會被默默略過。
+    ⚠ **而且不只是略過**：XamlContrast 的 `ScreenSchemaKeywordTests` 會把綱要裡任何沒實作的關鍵字
+    當成錯誤，所以 `additionalProperties` 寫進 `screen.schema.json` 是那一支整套測試紅掉。
+    2026-12-24 起程式另外擋：頂層不認得的鍵、`requiredRules` 底下不是那四個名字的工具
+    （拼錯一個字，四支都讀不到自己那一格，被要求的規則就消失）、`samples` 空的或沒對上規則。
+    `screen.mjs` 的 `matchesIn` 那天才補上 `type: object`（四份 C# 副本一直都有），在那之前
+    `controls: 5` 也算合格。
+  - ⚠ **情境名稱跟 `combination.scenario` 同一個 pattern**（2026-12-24 起，原本只擋換行）：
+    清單收、畫面資料不收的名字會讓底下每一份錄製都 exit 2。`tests/matrix.mjs` 比對兩份綱要的 pattern。
   - ⚠ **政策鍵打錯字一定要是輸入錯誤。** 往嚴格那邊錯不是沒事：審查者明明核准了一個豁免、閘門卻
     照樣開火，那是一個**關不掉的假警報**，而那種閘門會被關掉（憲法第 4 條）。
   - **`controls[id].textContrast`**（`required`／`non-text`／`exempt-inactive`／`exempt-decorative`／
@@ -169,6 +183,9 @@ Markdown 的第 3 行只拿來填表格給人看。
   消費端需要它而找不到時要說出來，**不可以退回 `actualHeight`** —— 那會永遠算成「剛好放得下」。
 - **量不到不能長得像量到了。** `readFailed`／`notObserved` 的變體把 `name`、`role`、`capture` 擋掉，
   讀失敗的無障礙資料沒有地方塞一個名字進來。焦點要有正向對照（`indicatorVisible: true`）與等待紀錄才算觀測到。
+  ⚠ **空的 `resourceLookups` 不算 1.9 的「至少一段量測」**（綱要 `anyOf` 那一支要 `minItems: 1`）：
+  空陣列是「看了，一次查找都沒走到」（XamlKeys 的 `no-lookup-reached`），跟別段放在一起照收，
+  單獨一段誰都判不了。2026-12-24 以前綱要收它，跟 1.9 矛盾。
 - **一組只採同一次 attempt 的完整產物。** artifact 名字帶 `run_attempt`，重跑不會把兩次的結果混在一起；
   挑最新的完整批次，沒有完整的才退回最新那次。選到的批次之間工具版本或 dirty 狀態不一致 → 輸入錯誤。
 - **同一支工具的同一筆 finding 跨主題只計一次**，但每個主題仍各自列出。
@@ -202,6 +219,12 @@ Markdown 的第 3 行只拿來填表格給人看。
 現在是四條，核心是「每一處不一致都落進具名分類，未歸類的為零」（見 `docs/跨平台開工指令.md` 的 1.8）。
 
 ## 已知缺口（明文，不是 bug）
+
+- **四支被釘住的子 Action 在 workspace 裡跑 `dotnet tool install`**（2026-12-24 稽核，資安 low／medium）：
+  PR 自帶的 `nuget.config`／`global.json` 可以決定裝哪一個套件。只有用 `pull_request_target`、或在
+  `workflow_run` 裡 checkout PR 程式碼的人真的受影響；兩份 README 的「要掛在哪個事件上」寫了。
+  **修在四支工具那邊**（安裝改在 `$RUNNER_TEMP` 的空資料夾裡跑），這裡不動 —— 等它們發新版、
+  `bash scripts/bump.sh` 換掉釘選才生效。換完之後 README 那段的最後一句要改成過去式。
 
 - **彙整的退出碼是 0／1／2**，缺測跟有問題都是 1。四支工具自己有 3（結果不可信），這裡沒有；
   要分就得在 `matrix.mjs` 最後那行與 README 一起改。

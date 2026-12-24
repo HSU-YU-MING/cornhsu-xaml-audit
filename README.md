@@ -13,7 +13,7 @@ permissions:
   # security-events: write  # only for sarif: true
 
 steps:
-  - uses: actions/checkout@v7
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.6.0
     with:
       root: src
@@ -78,22 +78,28 @@ Every tool has problems to report on its first run. Write a baseline for each, c
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlFit --version 0.16.0      && xamlfit check src --write-baseline fit-baseline.json
 dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
+
+XamlFit measures with your font metrics, so its line works once those are in place (next section); give it the
+same `--resx` as `fit-resx` if you set that input. Until then, leave its line and `fit-baseline` out.
 
 ```yaml
     with:
       root: src
       contrast-baseline: contrast-baseline.json
       keys-baseline: keys-baseline.json
+      fit-baseline: fit-baseline.json
       a11y-baseline: a11y-baseline.json
 ```
 
 ## XamlFit needs font metrics
 
 It measures text with the widths of your fonts. Until they are there it is **left out, and the report says so**:
-run `xamlfit fonts export` once and commit the file ([what may be committed](https://github.com/HSU-YU-MING/cornhsu-xamlfit#readme)),
-or use a Windows runner and `fit-export-fonts: "Segoe UI"`. With `tools: contrast, keys, fit, a11y` it always runs.
+run `xamlfit fonts export` once and commit the file ([what may be committed](https://github.com/HSU-YU-MING/cornhsu-xamlfit#readme))
+next to `root` (or name it in `"metrics"` in `xamlfit.config.json`), or use a Windows runner and `fit-export-fonts: "Segoe UI"`.
+A `xamlfit.config.json` that names no metrics file does not count. With `tools: contrast, keys, fit, a11y` it always runs.
 
 ## Inputs
 
@@ -102,9 +108,10 @@ or use a Windows runner and `fit-export-fonts: "Segoe UI"`. With `tools: contras
 | `root` | `.` | folder to scan |
 | `working-directory` | `.` | the paths are relative to it |
 | `tools` | `auto` | `auto`, or a list of `contrast`, `keys`, `fit`, `a11y` |
-| `fail-on` | each tool's own | `fail` or `warn`, for all of them |
+| `fail-on` | each tool's own | `fail` or `warn`, for all of them. Left empty, XamlContrast and XamlKeys take `failOn` from their config file (else `warn` and `fail`); XamlFit and XamlA11y have no such setting and use `fail` |
 | `contrast-baseline`, `keys-baseline`, `fit-baseline`, `a11y-baseline` | | committed baseline files |
-| `fit-resx`, `fit-metrics`, `fit-export-fonts` | its config file | XamlFit's translations and fonts |
+| `fit-resx`, `fit-metrics` | its config file (`resx`, `metrics`); for metrics, else `xamlfit.fonts.json(.gz)` in `root` or `working-directory` | XamlFit's translations and font metrics |
+| `fit-export-fonts` | | Windows runners only: font families to export and measure with, instead of a committed metrics file |
 | `comment` | `true` | one PR comment, updated in place |
 | `upload-report` | `true` | one artifact per tool |
 | `sarif` | `false` | upload to code scanning |
@@ -115,10 +122,20 @@ Everything else is set in each tool's own config file, side by side in `root`: `
 `xamlkeys.config.json`, `xamlfit.config.json`, `xamla11y.config.json`.
 
 The job fails when a tool found problems, when one saw too little to be trusted (its exit code 3), when one stopped
-before its report, and when none ran. The table in the comment says which.
+before its report, and when none ran. The table in the comment says which: each row is labelled from that tool's
+own exit code (PASS, FAIL, or NOT TRUSTWORTHY for exit 3), followed by the counts from its report.
 
 Using one tool alone, or different versions of them: call their own actions
 (linked in the table above) directly. Moving from four actions to this one: the four old PR comments are not updated any more; code scanning alerts carry on if the workflow and job keep their names and `artifact-prefix` is left empty (a prefix becomes part of each tool's code scanning category, so its alerts start over).
+
+## Which events to run it on
+
+Run it on `pull_request` (or `push`). Do not run it on `pull_request_target`, or on `workflow_run` with the pull
+request's code checked out: the four tools' own actions install each tool with `dotnet tool install` inside the
+checked-out workspace, so a `nuget.config` or `global.json` in that pull request can decide which package gets
+installed — and that package would then run with the job's token and secrets. On `pull_request` the author of the
+pull request can already change the workflow itself, so nothing is gained. The tools are moving their install step
+into an empty folder under `$RUNNER_TEMP`; this action gets that once they are released and pinned here.
 
 ## License
 

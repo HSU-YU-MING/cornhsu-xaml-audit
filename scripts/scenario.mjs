@@ -5,9 +5,30 @@ import { assertInput, isObject, readJson, matchesIn } from './screen.mjs';
 export const scenarioSchema = JSON.parse(
   readFileSync(new URL('../schemas/scenario.schema.json', import.meta.url), 'utf8'));
 
-/** 一個控制項的政策允許哪些鍵。打錯字要吵，理由見下面 readScenario。 */
-const policyKeys = Object.entries(scenarioSchema.$defs.controlPolicy.properties)
-  .filter(([, rule]) => rule !== false).map(([key]) => key);
+/** 一個物件的綱要允許哪些鍵（寫成 `false` 的是照名字擋掉的，不算）。打錯字要吵，理由見下面 readScenario。 */
+const allowedKeys = rule => Object.entries(rule.properties).filter(([, property]) => property !== false).map(([key]) => key);
+const topKeys = allowedKeys(scenarioSchema);
+const policyKeys = allowedKeys(scenarioSchema.$defs.controlPolicy);
+const toolKeys = allowedKeys(scenarioSchema.properties.requiredRules);
+/** `samples` 每一格可以寫的預期。跟 matrix.mjs 的狀態同一組，少了 `optional`（那是彙整清單的事，不是樣本的答案）。 */
+const sampleStatuses = ['pass', 'rule-violation', 'input-error', 'missing-measurement'];
+/** 樣本是跟清單放在一起的檔名，不是路徑。 */
+const sampleName = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\.json$/;
+
+/**
+ * 錯誤訊息裡出現的鍵是被掃的 repo 寫的。JSON 字串的寫法把換行印成 `\n`，所以後面那一段
+ * 不會落在行首變成 workflow command（`::error::`）。
+ */
+const quoted = key => JSON.stringify(key);
+
+/**
+ * 只報欄位名會讓人想不通的那幾格。情境名稱：清單自己看起來沒錯，錯在畫面資料放不下它
+ * （中文、emoji、空白），而那會讓這份清單底下的每一份錄製都 exit 2。
+ */
+const why = {
+  scenario: `scenario (must match ${scenarioSchema.properties.scenario.pattern}, `
+    + 'the same pattern as combination.scenario in the screen data, or no recording can ever match this list)',
+};
 
 function matches(rule, value) {
   return matchesIn(scenarioSchema, rule, value);
@@ -34,18 +55,48 @@ export function readScenario(path) {
   assertInput(data?.scenarioFormatVersion === scenarioSchema.properties.scenarioFormatVersion.const,
     'scenarioFormatVersion');
   for (const [key, rule] of Object.entries(scenarioSchema.properties)) {
-    assertInput(Object.hasOwn(data, key) ? matches(rule, data[key]) : !scenarioSchema.required.includes(key), key);
+    assertInput(Object.hasOwn(data, key) ? matches(rule, data[key]) : !scenarioSchema.required.includes(key), why[key] ?? key);
+  }
+  // 頂層打錯一個鍵（`requiredRule`），審查者要求的那一整段就不見了，而閘門照樣綠。
+  for (const key of Object.keys(data)) {
+    assertInput(topKeys.includes(key), `unknown key ${quoted(key)} (this version knows ${topKeys.join(', ')})`);
   }
   const ids = new Set(data.requiredControls);
   assertInput(ids.size === data.requiredControls.length, 'requiredControls');
+  // ⚠ 工具名是封閉的四個（跟畫面資料的 fingerprint.tools 同一組），規則名才是各支自己的事。
+  // 拼錯工具名（`XamlFIt`）的下場：每一支都只讀自己那一格、都讀不到，那一支被要求的規則就消失了。
+  for (const tool of Object.keys(data.requiredRules ?? {})) {
+    assertInput(toolKeys.includes(tool), `requiredRules: unknown tool ${quoted(tool)} (expected ${toolKeys.join(', ')})`);
+  }
   for (const [id, policy] of Object.entries(data.controls ?? {})) {
     assertInput(matches(scenarioSchema.$defs.controlId, id), 'controls.id');
     assertInput(matches(scenarioSchema.$defs.controlPolicy, policy), `controls.${id}`);
     for (const key of Object.keys(policy)) {
-      assertInput(policyKeys.includes(key), `controls.${id}.${key}`);
+      assertInput(policyKeys.includes(key), `controls.${id}: unknown key ${quoted(key)}`);
     }
   }
+  if (Object.hasOwn(data, 'samples')) checkSamples(data);
   return data;
+}
+
+/**
+ * 這個 repo 自己的樣本預期表。⚠ 空表不是「沒有樣本要對」：拿它去對的每一個迴圈都跑零次，
+ * 測試照綠（2026-12-24 稽核實測：清空它，整套測試沒有一條紅）。
+ */
+function checkSamples({ samples, requiredRules }) {
+  const rules = [...new Set(Object.values(requiredRules ?? {}).flat())].sort();
+  assertInput(Object.keys(samples).length > 0, 'samples (empty: name at least one sample, or leave samples out)');
+  for (const [name, outcomes] of Object.entries(samples)) {
+    assertInput(sampleName.test(name), 'samples (a key is not a .json file name next to the list)');
+    const field = `samples.${name}`;
+    assertInput(isObject(outcomes), field);
+    // 每一條被要求的規則都要有答案，而且只能是那幾條：少一條沒人對，多一條是打錯字
+    assertInput(Object.keys(outcomes).sort().join('\n') === rules.join('\n'),
+      `${field} (must give one status for each rule in requiredRules)`);
+    for (const status of Object.values(outcomes)) {
+      assertInput(sampleStatuses.includes(status), `${field} (a status is not one of ${sampleStatuses.join(', ')})`);
+    }
+  }
 }
 
 /**

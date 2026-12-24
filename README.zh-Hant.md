@@ -13,7 +13,7 @@ permissions:
   # security-events: write  # sarif: true 才要
 
 steps:
-  - uses: actions/checkout@v7
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.6.0
     with:
       root: src
@@ -74,22 +74,28 @@ Avalonia 的檔只在它量過的主題底下判、也只有那些算進「分�
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlFit --version 0.16.0      && xamlfit check src --write-baseline fit-baseline.json
 dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
+
+XamlFit 要用你的字型寬度量，所以它那一行要等字型寬度表放好才跑得動（見下一段）；有設 `fit-resx` 的話，
+給它同一個 `--resx`。還沒有之前，那一行與 `fit-baseline` 先不寫。
 
 ```yaml
     with:
       root: src
       contrast-baseline: contrast-baseline.json
       keys-baseline: keys-baseline.json
+      fit-baseline: fit-baseline.json
       a11y-baseline: a11y-baseline.json
 ```
 
 ## XamlFit 要有字型寬度表
 
 它用你的字型寬度量字。還沒有的時候**不會跑，報告會寫沒跑**：
-跑一次 `xamlfit fonts export` 把檔案放進 repo（[什麼可以放](https://github.com/HSU-YU-MING/cornhsu-xamlfit/blob/main/README.zh-Hant.md)），
-或用 Windows 的 runner 加 `fit-export-fonts: "Segoe UI"`。寫 `tools: contrast, keys, fit, a11y` 就一定會跑。
+跑一次 `xamlfit fonts export` 把檔案放進 repo、跟 `root` 放在一起（[什麼可以放](https://github.com/HSU-YU-MING/cornhsu-xamlfit/blob/main/README.zh-Hant.md)；
+或在 `xamlfit.config.json` 的 `"metrics"` 寫它的路徑），或用 Windows 的 runner 加 `fit-export-fonts: "Segoe UI"`。
+只有 `xamlfit.config.json`、裡面沒寫度量檔的，不算有。寫 `tools: contrast, keys, fit, a11y` 就一定會跑。
 
 ## 輸入
 
@@ -98,9 +104,10 @@ dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit s
 | `root` | `.` | 要掃的資料夾 |
 | `working-directory` | `.` | 路徑相對於它 |
 | `tools` | `auto` | `auto`，或 `contrast`、`keys`、`fit`、`a11y` 的清單 |
-| `fail-on` | 各支自己的 | `fail` 或 `warn`，四支一起 |
+| `fail-on` | 各支自己的 | `fail` 或 `warn`，四支一起。不填的話，XamlContrast 與 XamlKeys 讀各自設定檔的 `failOn`（沒寫就是 `warn` 與 `fail`）；XamlFit 與 XamlA11y 的設定檔沒有這一項，一律 `fail` |
 | `contrast-baseline`、`keys-baseline`、`fit-baseline`、`a11y-baseline` | | 進 repo 的 baseline |
-| `fit-resx`、`fit-metrics`、`fit-export-fonts` | 它的設定檔 | XamlFit 的譯文與字型 |
+| `fit-resx`、`fit-metrics` | 它的設定檔（`resx`、`metrics`）；度量檔沒寫的話，找 `root` 或 `working-directory` 裡的 `xamlfit.fonts.json(.gz)` | XamlFit 的譯文與字型寬度表 |
+| `fit-export-fonts` | | 只能用在 Windows 的 runner：要匯出來量的字型家族，取代進 repo 的度量檔 |
 | `comment` | `true` | 一則 PR 留言，原地更新 |
 | `upload-report` | `true` | 一支一個 artifact |
 | `sarif` | `false` | 上傳 code scanning |
@@ -110,10 +117,19 @@ dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit s
 其他的寫在各支自己的設定檔，並排放在 `root`：`xamlcontrast.config.json`、`xamlkeys.config.json`、
 `xamlfit.config.json`、`xamla11y.config.json`。
 
-會擋的情況：有一支找到問題、有一支看得太少不能信（它的退出碼 3）、有一支沒跑完、一支都沒跑。留言的表會寫是哪一支。
+會擋的情況：有一支找到問題、有一支看得太少不能信（它的退出碼 3）、有一支沒跑完、一支都沒跑。留言的表會寫是哪一支：
+每一列照那一支自己的退出碼標 PASS、FAIL，或退出碼 3 的 NOT TRUSTWORTHY，後面接它報告裡的數字。
 
 只要用其中一支、或想自己選版本：直接用各自的 Action（上面的表有連結）。
 原本四個 Action 都有接的，換過來之後那四則舊留言不會再更新；workflow 與 job 名稱沒變、也沒設 `artifact-prefix` 的話，code scanning 的警示照舊（前綴會變成每一支在 code scanning 的 category 的一部分，警示就從頭算）。
+
+## 要掛在哪個事件上
+
+用 `pull_request`（或 `push`）。不要用 `pull_request_target`，也不要在 `workflow_run` 裡 checkout PR 的程式碼：
+四支工具自己的 Action 在 checkout 下來的 workspace 裡跑 `dotnet tool install`，所以那個 PR 裡的 `nuget.config`
+或 `global.json` 可以決定裝到哪一個套件 —— 而那個套件接著就拿著這個 job 的 token 與 secrets 執行。
+`pull_request` 底下開 PR 的人本來就能改 workflow，所以沒有多給什麼。四支工具正在把安裝改到 `$RUNNER_TEMP`
+底下的空資料夾；它們發版、這裡換了釘選之後才會生效。
 
 ## 授權
 

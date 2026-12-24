@@ -10,6 +10,8 @@
 //   1. 兩份的列數、工具順序一樣 —— 中英各改各的是這個 repo 的老問題。
 //   2. 每一列的三格**互斥**：同一個框架不可以同時「讀得懂」又「不稽核」。
 //      少了這條，把 WinUI 加回舊那一格而忘了從新那一格拿掉，表就同時講兩句相反的話。
+//      ⚠ 斜線寫在一起的（WinUI/UWP、WinUI／UWP）是兩個框架，要拆開比：2026-12-24 稽核實測，
+//      「讀得懂」寫 WinUI/UWP、「不稽核」再寫 UWP，原本照樣說兩份一致。
 //   3. 每一列三格的**聯集**兩份一樣 —— 一邊漏掉一個框架不會被 1 或 2 抓到。
 // ⚠ 刻意不檢查「哪一個框架該在哪一格」：那是量測結果，不是這支腳本知道的事。
 //   這裡只擋自相矛盾與中英不一致。
@@ -17,6 +19,8 @@
 import { readFileSync } from 'node:fs';
 
 const FILES = ['README.md', 'README.zh-Hant.md'];
+// README 照這支腳本的位置找，不照目前資料夾：從 repo 外面跑 tests/run.sh 不該多一個 ENOENT
+const repo = new URL('../', import.meta.url);
 // ⚠ 兩份 README 的第一張表的第一欄也叫「工具」（那是版本表），所以標頭要連最後一欄一起認
 const HEAD = /^\| *(Tool|工具) *\|.*(not audited|不稽核) *\| *$/;
 
@@ -27,8 +31,8 @@ function frameworks(cell) {
   return t
     .replace(/（[^）]*）/g, '')          // 中文括號的註解：（只有名稱那四組）
     .replace(/\([^)]*\)/g, '')          // 英文括號的註解
-    .split(/[、,]/)
-    .map(s => s.trim().replace('／', '/'))
+    .split(/[、,/／]/)
+    .map(s => s.trim())
     .filter(Boolean)
     .sort();
 }
@@ -37,7 +41,7 @@ function frameworks(cell) {
 const toolName = cell => (cell.trim().match(/^\[([^\]]+)\]/) ?? [, cell.trim()])[1];
 
 function parse(file) {
-  const lines = readFileSync(file, 'utf8').split('\n');
+  const lines = readFileSync(new URL(file, repo), 'utf8').split('\n');
   const head = lines.findIndex(l => HEAD.test(l));
   if (head < 0) throw new Error(`${file}: 找不到框架那張表的標頭`);
   const cells = l => l.split('|').slice(1, -1);

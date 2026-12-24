@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { measuredText, readScreen, tools } from '../scripts/screen.mjs';
+import { measuredText, readScreen, screenSchema, tools } from '../scripts/screen.mjs';
+import { readScenario, scenarioSchema } from '../scripts/scenario.mjs';
 
 const matrix = fileURLToPath(new URL('../scripts/matrix.mjs', import.meta.url));
 const samples = new URL('../samples/screens/', import.meta.url);
@@ -161,7 +162,15 @@ if (command === 'artifact') {
     assert(summary.rows.every(row => row.attempt === 2));
   });
 
-  const expectations = JSON.parse(readFileSync(new URL('expectations.json', samples), 'utf8'));
+  const expectations = readScenario(new URL('expectations.json', samples));
+  // 情境名稱在兩份綱要裡必須是同一個 pattern：清單收、畫面資料不收的名字，底下每一份錄製都是輸入錯誤
+  assert.equal(scenarioSchema.properties.scenario.pattern, screenSchema.$defs.combination.properties.scenario.pattern,
+    'scenario.schema.json 的 scenario 要跟 screen.schema.json 的 combination.scenario 同一個 pattern');
+  // 表裡每一份樣本都要在，而且資料夾裡每一份樣本都要在表裡：少一份的話，下面那個迴圈就靜靜地少對一份，
+  // 四支消費端的漂移把關也從這張表的鍵決定要抄哪幾份 —— 不在表裡的樣本哪一支都沒考過。
+  assert.deepEqual(Object.keys(expectations.samples).sort(),
+    readdirSync(samples).filter(name => name.endsWith('.json') && name !== 'expectations.json').sort(),
+    'expectations.json 的 samples 要剛好列出 samples/screens 的每一份樣本');
   const rules = Object.values(expectations.requiredRules).flat().sort();
   // 每條規則讀畫面資料的哪一段。這張表只用來擋一個方向的錯：**那一段整個不在**的時候，
   // 預期不可能是 pass 或 rule-violation —— 工具沒有任何東西可以判。
