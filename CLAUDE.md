@@ -13,7 +13,7 @@
 | | 另外六個 | 這裡 |
 |---|---|---|
 | 產出 | NuGet 套件（有的還有 npm） | **沒有套件**，使用者直接 `uses: HSU-YU-MING/cornhsu-xaml-audit@v0.1.2` |
-| 發版 | 推 tag → `release.yml` build、pack、Trusted Publishing | 推 tag 就結束，**沒有 release workflow** |
+| 發版 | 推 tag → `release.yml` build、pack、Trusted Publishing | 推 tag，再手動建 GitHub Release（Marketplace 認 Release、不認 tag），**沒有 release workflow** |
 | tag | Parity／XamlContrast 有移動式 `v2`／`v1` | **tag 推出去就不要移動它** |
 
 所以這裡沒有 csproj、沒有版本欄位、沒有 `0.0.0-dev` 那套。**四件套的版本只寫在這個 repo**，而且只寫在 `action.yml`。
@@ -222,7 +222,7 @@ CI 的 ubuntu 有 jq 就會跑到。
 
 ## 發版
 
-照 `RELEASING.md`：bump → 把使用者看得到的改變寫進這裡的 CHANGELOG（判定變了寫 **Upgrading**）→ CI 綠了合併 → `git tag v0.1.3 && git push origin v0.1.3`。
+照 `RELEASING.md`：bump → 把使用者看得到的改變寫進這裡的 CHANGELOG（判定變了寫 **Upgrading**）→ CI 綠了合併 → `git tag v0.1.3 && git push origin v0.1.3` → `gh release create v0.1.3`（少了這一步，Marketplace 上的最新版停在舊的，見 `RELEASING.md` 第 4 步）。
 
 **推 tag 要使用者明講**，而且 tag 推出去就沒有反悔的機會（使用者直接 `uses:` 那個 tag）。
 流程是開分支 → push → CI 綠 → 合併，不要直接 commit 到 `main`。

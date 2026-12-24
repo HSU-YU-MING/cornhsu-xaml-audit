@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { measuredText, readScreen, tools } from '../scripts/screen.mjs';
 
@@ -38,7 +38,8 @@ function expected(path, scope, combinations, optional = []) {
   });
 }
 
-function artifact(directory, platform, { attempt = 1, themes = ['light'], issue, missing, skipped, version, corrupt, operation } = {}) {
+// absent：那一支說「沒量到」，卻宣告了一份實際上不在的證據
+function artifact(directory, platform, { attempt = 1, themes = ['light'], issue, missing, skipped, absent, version, corrupt, operation } = {}) {
   mkdirSync(directory, { recursive: true });
   const fingerprints = structuredClone(sample.fingerprint.tools);
   if (version) fingerprints.XamlFit.version = version;
@@ -53,6 +54,7 @@ function artifact(directory, platform, { attempt = 1, themes = ['light'], issue,
       combination: key, screen,
       tools: Object.fromEntries(tools.map(tool => {
         if (skipped === tool) return [tool, { status: 'missing-measurement', evidence: [] }];
+        if (absent === tool) return [tool, { status: 'missing-measurement', evidence: [`${theme}-${tool}-evidence.json`] }];
         const report = `${theme}-${tool}.json`;
         const findings = issue === tool ? ['preferences.save.text-fits'] : [];
         if (missing !== tool) json(join(directory, report), { findings });
@@ -74,7 +76,9 @@ if (command === 'artifact') {
   expected(root, 'fixture-dual-platform', [combination('windows'), combination('macos')]);
 } else {
   assert.equal(command, 'test');
-  function check(name, combinations, options, verify, optional) {
+  // prepare(artifacts)：產物寫好之後、彙整之前再動手腳（弄壞一份報告、換掉一個檔）
+  // as：artifact 目錄的名字不照 platform 取（名字跟 manifest 講的不一樣）
+  function check(name, combinations, options, verify, optional, prepare) {
     const folder = join(root, name);
     const artifacts = join(folder, 'artifacts');
     const plan = join(folder, 'expected.json');
@@ -83,8 +87,10 @@ if (command === 'artifact') {
     expected(plan, name, combinations, optional);
     for (const { platform, ...params } of options) {
       // flat：download-artifact 只有一份符合 pattern 時的擺法，內容直接落在根目錄
-      artifact(params.flat ? artifacts : join(artifacts, `xaml-audit-${platform}-${params.attempt ?? 1}`), platform, params);
+      const directory = params.as ?? `xaml-audit-${platform}-${params.attempt ?? 1}`;
+      artifact(params.flat ? artifacts : join(artifacts, directory), platform, params);
     }
+    prepare?.(artifacts);
     const result = run(['aggregate', plan, artifacts, output]);
     const summary = JSON.parse(readFileSync(join(output, 'matrix.json'), 'utf8'));
     verify(result, summary);
@@ -316,4 +322,204 @@ if (command === 'artifact') {
   assert.equal(readScreen(path).operation.wait.satisfied, false);
   console.log('ok keyboard operation evidence and input errors');
   console.log('ok shared screen samples and input errors');
+
+  // 字型分段不可以切在代理對中間：😀 是兩個 UTF-16 單位，切在中間的話兩段各拿到半個字
+  const emoji = structuredClone(sample);
+  delete emoji.controls[0].text.continuation;
+  Object.assign(emoji.controls[0].text, {
+    text: '😀儲存',
+    resolvedFontRuns: [{ family: 'Segoe UI Emoji', utf16Length: 2 }, { family: 'Microsoft JhengHei UI', utf16Length: 2 }],
+  });
+  json(path, emoji);
+  assert.equal(measuredText(readScreen(path).controls[0].text), '😀儲存');
+  emoji.controls[0].text.resolvedFontRuns[0].utf16Length = 1;
+  emoji.controls[0].text.resolvedFontRuns[1].utf16Length = 3;
+  json(path, emoji);
+  assert.throws(() => readScreen(path), { message: 'controls.text.resolvedFontRuns' }, 'a run boundary inside 😀');
+  // 分段加起來要剛好是文字的長度：多一格也是輸入錯誤
+  emoji.controls[0].text.resolvedFontRuns[0].utf16Length = 2;
+  json(path, emoji);
+  assert.throws(() => readScreen(path), { message: 'controls.text.resolvedFontRuns' }, 'runs longer than the text');
+  // 同一個控制項交兩次、同一個輸入檔記兩次：彙整會把它算兩次
+  json(path, { ...sample, controls: [sample.controls[0], sample.controls[0]] });
+  assert.throws(() => readScreen(path), { message: 'controls.id' });
+  const [input] = sample.fingerprint.inputs;
+  json(path, { ...sample, fingerprint: { ...sample.fingerprint, inputs: [input, { ...input }] } });
+  assert.throws(() => readScreen(path), { message: 'fingerprint.inputs.path' });
+  console.log('ok emoji, duplicate controls and duplicate inputs in screen data');
+
+  // ---- 宣告的組合清單（expected）讀不懂就是輸入錯誤，而且不留下一份 matrix.md 讓 CI 貼出去 ----
+  const everyTool = value => Object.fromEntries(tools.map(tool => [tool, value]));
+  function refused(name, plan, field) {
+    const folder = join(root, name);
+    const artifacts = join(folder, 'artifacts');
+    const output = join(folder, 'out');
+    mkdirSync(artifacts, { recursive: true });
+    const file = join(folder, 'expected.json');
+    if (typeof plan === 'string') writeFileSync(file, plan); else json(file, plan);
+    const result = run(['aggregate', file, artifacts, output]);
+    assert.equal(result.status, 2, name);
+    assert.equal(result.stderr.trim(), `Input error: ${field}`, name);
+    assert(!existsSync(join(output, 'matrix.md')), `${name}: no matrix.md`);
+    console.log(`ok ${name}`);
+  }
+  const entry = (combination, value = 'required') => ({ combination, tools: everyTool(value) });
+  refused('expected-not-json', '{', 'expected');
+  refused('expected-no-combinations', { scope: 'x', combinations: [] }, 'expected.combinations');
+  refused('expected-combinations-not-a-list', { scope: 'x', combinations: {} }, 'expected.combinations');
+  refused('expected-nothing-required', { scope: 'x', combinations: [entry(windows, 'optional')] }, 'expected.tools');
+  refused('expected-same-combination-twice', { scope: 'x', combinations: [entry(windows), entry(windows)] },
+    'expected.combination');
+  refused('expected-a-tool-left-out', {
+    scope: 'x', combinations: [{ combination: windows, tools: { ...everyTool('required'), XamlFit: undefined } }],
+  }, 'expected.tools');
+  refused('expected-an-unknown-tool', {
+    scope: 'x', combinations: [{ combination: windows, tools: { ...everyTool('required'), XamlLint: 'required' } }],
+  }, 'expected.tools');
+  refused('expected-a-value-it-does-not-know', {
+    scope: 'x', combinations: [{ combination: windows, tools: { ...everyTool('required'), XamlFit: 'maybe' } }],
+  }, 'expected.tools');
+  refused('expected-a-scope-in-chinese', { scope: '偏好設定', combinations: [entry(windows)] }, 'expected.scope');
+  refused('expected-no-scope', { combinations: [entry(windows)] }, 'expected.scope');
+  refused('expected-a-platform-it-does-not-know', { scope: 'x', combinations: [entry({ ...windows, platform: 'linux' })] },
+    'combination');
+
+  // ---- manifest：產出端寫壞了，manifest 就不寫出來 ----
+  function manifestRefused(name, change, field, attempt = 1) {
+    const directory = join(root, name);
+    mkdirSync(directory, { recursive: true });
+    const results = {
+      combinations: [{
+        combination: combination('windows'),
+        tools: everyTool(undefined),
+      }],
+      tools: structuredClone(sample.fingerprint.tools),
+    };
+    for (const tool of tools) results.combinations[0].tools[tool] = { status: 'pass', report: `${tool}.json`, evidence: [] };
+    change(results);
+    const source = join(directory, 'platform-results.json');
+    json(source, results);
+    const result = run(['manifest', 'windows', source, directory], attempt);
+    assert.equal(result.status, 2, name);
+    assert.equal(result.stderr.trim(), `Input error: ${field}`, name);
+    assert(!existsSync(join(directory, 'manifest.json')), `${name}: no manifest`);
+    console.log(`ok ${name}`);
+  }
+  // 「明訂選跑」只能來自版控裡的清單，產出端不可以自己說
+  manifestRefused('manifest-a-producer-cannot-say-optional',
+    r => { r.combinations[0].tools.XamlFit.status = 'optional'; }, 'result.status');
+  manifestRefused('manifest-evidence-outside-the-artifact',
+    r => { r.combinations[0].tools.XamlFit.evidence = ['../x.json']; }, 'result.evidence');
+  manifestRefused('manifest-absolute-evidence', r => { r.combinations[0].tools.XamlFit.evidence = ['/x.json']; }, 'result.evidence');
+  manifestRefused('manifest-report-with-a-backslash',
+    r => { r.combinations[0].tools.XamlKeys.report = 'a\\..\\..\\x.json'; }, 'result.report');
+  manifestRefused('manifest-a-combination-of-another-platform',
+    r => { r.combinations[0].combination.platform = 'macos'; }, 'manifest.combination.platform');
+  manifestRefused('manifest-the-same-combination-twice',
+    r => { r.combinations.push(structuredClone(r.combinations[0])); }, 'manifest.combination');
+  manifestRefused('manifest-a-tool-left-out', r => { delete r.combinations[0].tools.XamlA11y; }, 'manifest.combination.tools');
+  manifestRefused('manifest-a-tool-fingerprint-without-dirty', r => { delete r.tools.XamlFit.dirty; }, 'manifest.tools');
+  manifestRefused('manifest-attempt-zero', () => {}, 'manifest.attempt', 0);
+  for (const [name, args, field] of [
+    ['cli-unknown-command', ['merge'], 'arguments'],
+    ['cli-too-few-arguments', ['aggregate', 'a'], 'arguments'],
+    ['cli-a-line-break-in-an-argument', ['aggregate', 'a\nb', 'c', 'd'], 'arguments'],
+    ['cli-a-platform-it-does-not-know', ['manifest', 'linux', 'a', 'b'], 'platform'],
+  ]) {
+    const result = run(args);
+    assert.equal(result.status, 2, name);
+    assert.equal(result.stderr.trim(), `Input error: ${field}`, name);
+    console.log(`ok ${name}`);
+  }
+  // 沒有 GITHUB_RUN_ID 就分不出這一次與上一次的產物
+  const withoutRunId = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'GITHUB_RUN_ID'));
+  const noRun = spawnSync(process.execPath, [matrix, 'aggregate', 'a', 'b', 'c'], {
+    encoding: 'utf8', env: { ...withoutRunId, AUDIT_APP_COMMIT: appCommit },
+  });
+  assert.equal(noRun.status, 2);
+  assert.equal(noRun.stderr.trim(), 'Input error: runId');
+  console.log('ok cli-without-a-run-id');
+
+  // ---- 彙整：工具說的與報告寫的對不上、證據不完整 ----
+  const windowsBatch = 'xaml-audit-windows-1';
+  const reportOf = (artifacts, tool) => join(artifacts, windowsBatch, `light-${tool}.json`);
+  const rowOf = (summary, tool) => summary.rows.find(row => row.tool === tool);
+  // 說 pass、報告裡卻有 finding：兩邊講的不一樣，不是 pass 也不是 violation
+  check('pass-with-findings-is-an-input-error', [windows], [{ platform: 'windows' }], (result, summary) => {
+    assert.equal(result.status, 2);
+    assert.equal(rowOf(summary, 'XamlKeys').status, 'input-error');
+  }, [], artifacts => json(reportOf(artifacts, 'XamlKeys'), { findings: ['preferences.save.resource-key-resolves'] }));
+  check('violation-without-findings-is-an-input-error', [windows], [{ platform: 'windows', issue: 'XamlFit' }],
+    (result, summary) => {
+      assert.equal(result.status, 2);
+      assert.equal(rowOf(summary, 'XamlFit').status, 'input-error');
+    }, [], artifacts => json(reportOf(artifacts, 'XamlFit'), { findings: [] }));
+  for (const [name, report] of [
+    ['report-not-json', '{'], ['report-findings-not-a-list', { findings: {} }], ['report-without-findings', {}],
+    ['report-a-finding-with-a-space', { findings: ['a b'] }], ['report-a-finding-in-chinese', { findings: ['儲存.text-fits'] }],
+  ]) {
+    check(name, [windows], [{ platform: 'windows', issue: 'XamlKeys' }], (result, summary) => {
+      assert.equal(result.status, 2);
+      assert.equal(rowOf(summary, 'XamlKeys').status, 'input-error');
+      assert.equal(rowOf(summary, 'XamlKeys').reason, 'invalid evidence or tool report');
+    }, [], artifacts => {
+      if (typeof report === 'string') writeFileSync(reportOf(artifacts, 'XamlKeys'), report);
+      else json(reportOf(artifacts, 'XamlKeys'), report);
+    });
+  }
+  // 0 位元組的報告等於沒有報告：不可以因為「檔案在」就算看過
+  check('empty-report-file-is-missing', [windows], [{ platform: 'windows' }], (result, summary) => {
+    assert.equal(result.status, 1);
+    assert.equal(rowOf(summary, 'XamlA11y').status, 'missing-measurement');
+    assert.equal(rowOf(summary, 'XamlA11y').reason, 'missing evidence');
+  }, [], artifacts => writeFileSync(reportOf(artifacts, 'XamlA11y'), ''));
+  // 選跑的那一支宣告了證據、證據卻不在：那是「交了一半」，不是「明訂選跑」
+  check('optional-with-its-declared-evidence-gone', [windows], [{ platform: 'windows', absent: 'XamlFit' }],
+    (result, summary) => {
+      assert.equal(result.status, 1);
+      assert.equal(rowOf(summary, 'XamlFit').status, 'missing-measurement');
+      assert.equal(rowOf(summary, 'XamlFit').reason, 'missing evidence');
+    }, ['XamlFit']);
+  // 一份產物都沒有：每一格都是缺測，結束碼 1，不是 0
+  check('no-artifacts-at-all', [windows, mac], [], (result, summary) => {
+    assert.equal(result.status, 1);
+    assert.equal(summary.missing, 8);
+    assert.equal(summary.inputErrors, 0);
+    assert(summary.rows.every(row => row.status === 'missing-measurement' && row.attempt === null));
+  });
+  // 畫面資料不見了：四支都是缺測，不能拿著工具報告說 pass
+  check('screen-data-gone', [windows], [{ platform: 'windows' }], (result, summary) => {
+    assert.equal(result.status, 1);
+    assert(summary.rows.every(row => row.status === 'missing-measurement' && row.reason === 'missing screen data'));
+  }, [], artifacts => unlinkSync(join(artifacts, windowsBatch, 'light-screen.json')));
+  // 畫面資料是別次執行的：身分對不上就是輸入錯誤
+  check('screen-data-from-another-run', [windows], [{ platform: 'windows' }], (result, summary) => {
+    assert.equal(result.status, 2);
+    assert(summary.rows.every(row => row.status === 'input-error' && row.reason === 'invalid screen data'));
+  }, [], artifacts => {
+    const file = join(artifacts, windowsBatch, 'light-screen.json');
+    json(file, { ...JSON.parse(readFileSync(file, 'utf8')), runId: 'another-run' });
+  });
+  // 目錄名說 windows、manifest 說 macos：名字跟內容不一致，不能把 macos 的結果算成 windows 的
+  check('artifact-name-and-manifest-disagree', [windows], [{ platform: 'macos', as: windowsBatch }], (result, summary) => {
+    assert.equal(result.status, 2);
+    assert.match(result.stdout, /^- windows attempt 1: manifest\.platform$/m);
+    assert.equal(summary.missing, 4);
+  });
+  // 證據經由連結指到產物外面：照讀的話，判定就建立在別人的檔案上
+  check('evidence-link-escapes-the-artifact', [windows], [{ platform: 'windows' }], (result, summary) => {
+    assert.equal(result.status, 2);
+    assert.equal(rowOf(summary, 'XamlKeys').status, 'input-error');
+    assert(summary.rows.filter(row => row.tool !== 'XamlKeys').every(row => row.status === 'pass'));
+  }, [], artifacts => {
+    const outside = resolve(artifacts, '..', 'outside');
+    mkdirSync(outside, { recursive: true });
+    json(join(outside, 'light-XamlKeys.json'), { findings: [] });
+    const directory = join(artifacts, windowsBatch);
+    // junction：Windows 上不必系統管理員也建得出來；別的平台忽略這個參數、建一般的符號連結
+    symlinkSync(outside, join(directory, 'link'), 'junction');
+    const manifest = JSON.parse(readFileSync(join(directory, 'manifest.json'), 'utf8'));
+    manifest.combinations[0].tools.XamlKeys.report = 'link/light-XamlKeys.json';
+    json(join(directory, 'manifest.json'), manifest);
+  });
 }
