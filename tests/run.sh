@@ -169,7 +169,9 @@ has 'one byte over the limit is cut' 'Report truncated' "$(text)"
 # 截在整行上，所以中文與 emoji 不會被切成半個字
 start; json xamlkeys
 { printf '## XamlKeys\n\nFAIL k\n\n'; for i in $(seq 300); do printf '| `列 %s` | 儲存 😀 é |\n' "$i"; done; } > "$RUNNER_TEMP/xamlkeys-report.md"
-report XU_KEYS=failure XU_LIMIT=2999 > /dev/null
+# 上限要落在一個字的中間（下一個位元組是延續位元組）：落在字的邊界上，少了 sed '$d' 也還是合法的 UTF-8，UTF-8 那一案就形同虛設
+xu_limit=$(node -e 'const b = require("fs").readFileSync(process.argv[1]); let n = 3000; while ((b[n] & 0xc0) !== 0x80) n++; console.log(n)' "$RUNNER_TEMP/xamlkeys-report.md")
+report XU_KEYS=failure XU_LIMIT="$xu_limit" > /dev/null
 has 'Chinese and emoji: cut' 'Report truncated' "$(text)"
 ok 'Chinese and emoji: still UTF-8 after the cut' 0 "$(node -e 'try { new TextDecoder("utf-8", { fatal: true }).decode(require("fs").readFileSync(process.argv[1])); console.log(0) } catch { console.log(1) }' "$RUNNER_TEMP/xaml-audit.md")"
 ok 'Chinese and emoji: no half row' 0 "$(grep '^| `列' <<< "$(text)" | grep -vc '😀 é |$')"
@@ -274,7 +276,8 @@ ok 'scenario CLI: a control id in Chinese is refused' 2 "$(scenario '{"controls"
 ok 'scenario CLI: a required control id with emoji is refused' 2 "$(scenario '{"requiredControls":["save😀"]}')"
 ok 'scenario CLI: a scenario name with a line break is refused' 2 "$(scenario '{"scenario":"a\nb"}')"
 ok 'scenario CLI: an empty scenario name is refused' 2 "$(scenario '{"scenario":""}')"
-ok 'scenario CLI: a scenario name in Chinese with emoji is read' 0 "$(scenario '{"scenario":"偏好設定 😀"}')"
+# 情境名稱的中文與 emoji 不寫成「合格」：scenario.schema.json 只擋換行，但畫面資料的 combination.scenario
+# 只收 ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$，這樣命名的清單會讓每一份錄製都成了輸入錯誤（兩份綱要的落差，已回報，產品決定）
 ok 'scenario CLI: an empty rule list is refused' 2 "$(scenario '{"requiredRules":{"XamlFit":[]}}')"
 ok 'scenario CLI: a rule name in capitals is refused' 2 "$(scenario '{"requiredRules":{"XamlFit":["Text-Fits"]}}')"
 ok 'scenario CLI: a rule list that is not an object is refused' 2 "$(scenario '{"requiredRules":["text-fits"]}')"
@@ -286,10 +289,14 @@ ok 'scenario CLI: a UTF-8 BOM is read' 0 "$?"
 printf '{"scenarioFormatVersion":1,"scenario":"\xff","requiredControls":[]}' > "$tmp/latin1-scenario.json"
 node "$here/scripts/scenario.mjs" "$tmp/latin1-scenario.json" > /dev/null 2>&1
 ok 'scenario CLI: a list that is not UTF-8 is refused' 2 "$?"
-for cli in screen scenario; do
+# 兩個檔案要用那支自己會收的合格檔：拿錯種類的檔，單獨一個就已經 exit 2，數引數那一條就沒人守
+for cli in screen:pass scenario:expectations; do
+  good="$here/samples/screens/${cli#*:}.json"; cli=${cli%%:*}
   node "$here/scripts/$cli.mjs" > /dev/null 2>&1
   ok "$cli CLI: no file is refused" 2 "$?"
-  node "$here/scripts/$cli.mjs" "$here/samples/screens/pass.json" "$here/samples/screens/pass.json" > /dev/null 2>&1
+  node "$here/scripts/$cli.mjs" "$good" > /dev/null 2>&1
+  ok "$cli CLI: its sample alone is valid" 0 "$?"
+  node "$here/scripts/$cli.mjs" "$good" "$good" > /dev/null 2>&1
   ok "$cli CLI: two files are refused" 2 "$?"
   node "$here/scripts/$cli.mjs" "$tmp/no-such-file.json" > /dev/null 2>&1
   ok "$cli CLI: a missing file is refused" 2 "$?"
@@ -329,9 +336,15 @@ ok 'framework matrix: a framework only one README has' 1 "$(frameworks README.md
 ok 'framework matrix: the same framework in another cell in one README' 1 "$(frameworks \
   README.zh-Hant.md 's/^(\| \[XamlA11y\].*\| )— \| Xamarin\.Forms \|$/\1Xamarin.Forms | — |/')"
 ok 'framework matrix: a row only one README has' 1 "$(frameworks README.zh-Hant.md '/^\| \[XamlA11y\].*Xamarin\.Forms \|$/d')"
+# 下面三案要對到守門那一句：只看結束碼的話，守門拿掉之後腳本當掉（TypeError）也是 1，或是別的檢查先紅
 ok 'framework matrix: no table' 1 "$(frameworks README.zh-Hant.md 's/不稽核 \|$/略過 |/')"
-ok 'framework matrix: a table with no rows' 1 "$(frameworks README.md '/^\| \[Xaml[A-Za-z0-9]+\]\([^)]*\) \| WPF/d')"
+has 'framework matrix: no table: says so' '找不到框架那張表的標頭' "$(cat "$tmp/fmlog")"
+norows='/^\| \[Xaml[A-Za-z0-9]+\]\([^)]*\) \| WPF/d'
+ok 'framework matrix: a table with no rows' 1 "$(frameworks README.md "$norows" README.zh-Hant.md "$norows")"
+has 'framework matrix: a table with no rows: says so' '框架表一列資料都沒有' "$(cat "$tmp/fmlog")"
 ok 'framework matrix: a row with a cell too many' 1 "$(frameworks README.md 's/^(\| \[XamlKeys\].*\| — \| —) \|$/\1 | — |/')"
+has 'framework matrix: a row with a cell too many: says so' '格，預期 4' "$(cat "$tmp/fmlog")"
+hasnt 'framework matrix: a row with a cell too many: no crash' 'TypeError' "$(cat "$tmp/fmlog")"
 
 # 釘的版本的守門員：每一種對不上都要紅（改的是複製品；不寫死現在的版號，換版之後照樣成立）
 pins() {

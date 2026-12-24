@@ -140,7 +140,7 @@ README 裡 `Cornhsu.<工具> --version X.Y.Z` 的安裝指令（XamlFit 沒有�
 - `readScreen` 在綱要之外還檢查：`operation` 的步驟 id 唯一、`complete` 的條件、對話框步驟要有 `dialog`、
   非 `navigate` 的已觀測步驟要有 `target`、焦點截圖指向同一個控制項；`fingerprint.inputs[].path` 唯一；`controls[].id` 唯一；
   `resolvedFontRuns` 的 UTF-16 長度加總等於全文、而且不切在代理對中間。
-- 未知欄位一律放過（同版本可以加選填欄位）；`policy`、`requiredControls`、`requiredNodes`、`requiredRules` 在頂層、
+- 未知欄位一律放過（同版本可以加選填欄位）；`policy`、`requiredControls`、`requiredNodes`、`requiredRules` 在頂層與 `operation` 裡、
   `ellipsisAllowed`、`singleLine`、`textContrast` 在控制項上，照名字擋掉。
 
 ### `scripts/scenario.mjs`
@@ -161,7 +161,7 @@ README 裡 `Cornhsu.<工具> --version X.Y.Z` 的安裝指令（XamlFit 沒有�
   - artifact：根目錄本身有 `manifest.json`（平放）或子目錄 `xaml-audit-<平台>-<attempt>`；平台不在預期清單裡的略過。
   - 每支工具的 `status`：`pass`、`rule-violation`、`input-error`、`missing-measurement`；彙整後多一種 `optional`。
     `pass`／`rule-violation` 必須有非空的 `report`，內容 `{"findings":[...]}`，每個 finding ID 符合 `runId` 格式，
-    `rule-violation` 與「findings 非空」必須一致。宣告的 `evidence`／`report`／`screen` 不在或是空檔 → `missing-measurement`（`missing evidence`）；
+    `rule-violation` 與「findings 非空」必須一致。宣告的 `evidence`／`report` 不在或是空檔 → `missing-measurement`（`missing evidence`），`screen` 不在或是空檔 → `missing-measurement`（`missing screen data`）；
     路徑跑出 artifact 目錄 → 輸入錯誤。
   - 有 `screen` 時用 `readScreen` 驗，並核對 `runId`、`appCommit`、四支版本與 dirty、組合。
   - 同一組合挑最新的完整 attempt，沒有完整的才用最新那次；選到的批次間工具版本或 dirty 不一致 → 輸入錯誤。
@@ -245,8 +245,8 @@ README 裡 `Cornhsu.<工具> --version X.Y.Z` 的安裝指令（XamlFit 沒有�
 
 ## 8. 測試與 CI
 
-- `bash tests/run.sh`：本機 179 案全過（2026-12-24，Node 24；沒有 jq，jq 退路那兩案照設計跳過）。這是 `27ecccf` 的數字；這個稽核分支加了測試之後是 295 案（同一天、同一台機器）。
-  涵蓋 `plan.sh`、`report.sh`、`screen.mjs`／`scenario.mjs` 的 CLI、`tests/matrix.mjs test`、`verify-framework-matrix.mjs`、`bump.sh`。
+- `bash tests/run.sh`：本機 179 案全過（2026-12-24，Node 24；沒有 jq，jq 退路那兩案照設計跳過）。這是 `27ecccf` 的數字；這個稽核分支加了測試之後是 300 案（同一天、同一台機器）。
+  涵蓋 `plan.sh`、`report.sh`、`screen.mjs`／`scenario.mjs` 的 CLI、`tests/matrix.mjs test`、`verify-framework-matrix.mjs`、`verify-pins.sh`（離線那一半；`--online` 要網路，不在這裡）、`bump.sh`。
 - `bash scripts/verify-pins.sh`：本機 `ok`。
 - CI（`.github/workflows/ci.yml`）五個 job：`scripts`（ubuntu、windows 各跑測試與 `verify-pins.sh --online`）、
   `matrix-evidence`＋`matrix-gate`（兩個平台標籤的合成 artifact 交接與彙整）、`action`（`uses: ./` 實跑五種情境）、
