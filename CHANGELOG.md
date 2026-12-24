@@ -24,6 +24,10 @@ This project follows [Semantic Versioning](https://semver.org/).
   updated, by design.
 
 ### Fixed
+- README: the example workflow pins `actions/checkout` to a commit SHA, like every action in this repository,
+  instead of the moving tag `v7`. A new section says which events to run the action on: not `pull_request_target`,
+  nor `workflow_run` with the pull request's code checked out, because the four tools' actions install their tool
+  inside the checked-out workspace (being fixed in the tools; this action picks it up when their pins move).
 - README, "An existing project": XamlFit's baseline command and `fit-baseline` are shown with the other three,
   with the one thing it needs first (its font metrics). The text said to write a baseline for each tool and then
   gave three.

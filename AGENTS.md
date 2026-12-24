@@ -214,6 +214,12 @@ Markdown 的第 3 行只拿來填表格給人看。
 
 ## 已知缺口（明文，不是 bug）
 
+- **四支被釘住的子 Action 在 workspace 裡跑 `dotnet tool install`**（2026-12-24 稽核，資安 low／medium）：
+  PR 自帶的 `nuget.config`／`global.json` 可以決定裝哪一個套件。只有用 `pull_request_target`、或在
+  `workflow_run` 裡 checkout PR 程式碼的人真的受影響；兩份 README 的「要掛在哪個事件上」寫了。
+  **修在四支工具那邊**（安裝改在 `$RUNNER_TEMP` 的空資料夾裡跑），這裡不動 —— 等它們發新版、
+  `bash scripts/bump.sh` 換掉釘選才生效。換完之後 README 那段的最後一句要改成過去式。
+
 - **彙整的退出碼是 0／1／2**，缺測跟有問題都是 1。四支工具自己有 3（結果不可信），這裡沒有；
   要分就得在 `matrix.mjs` 最後那行與 README 一起改。
 - **畫面資料的內容沒有進閘門。** 目前只驗格式與身分（runId、appCommit、工具版本、組合），

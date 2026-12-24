@@ -13,7 +13,7 @@ permissions:
   # security-events: write  # only for sarif: true
 
 steps:
-  - uses: actions/checkout@v7
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.6.0
     with:
       root: src
@@ -125,6 +125,15 @@ before its report, and when none ran. The table in the comment says which.
 
 Using one tool alone, or different versions of them: call their own actions
 (linked in the table above) directly. Moving from four actions to this one: the four old PR comments are not updated any more; code scanning alerts carry on if the workflow and job keep their names and `artifact-prefix` is left empty (a prefix becomes part of each tool's code scanning category, so its alerts start over).
+
+## Which events to run it on
+
+Run it on `pull_request` (or `push`). Do not run it on `pull_request_target`, or on `workflow_run` with the pull
+request's code checked out: the four tools' own actions install each tool with `dotnet tool install` inside the
+checked-out workspace, so a `nuget.config` or `global.json` in that pull request can decide which package gets
+installed — and that package would then run with the job's token and secrets. On `pull_request` the author of the
+pull request can already change the workflow itself, so nothing is gained. The tools are moving their install step
+into an empty folder under `$RUNNER_TEMP`; this action gets that once they are released and pinned here.
 
 ## License
 

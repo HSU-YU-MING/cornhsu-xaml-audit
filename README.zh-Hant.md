@@ -13,7 +13,7 @@ permissions:
   # security-events: write  # sarif: true 才要
 
 steps:
-  - uses: actions/checkout@v7
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.6.0
     with:
       root: src
@@ -120,6 +120,14 @@ XamlFit 要用你的字型寬度量，所以它那一行要等字型寬度表放
 
 只要用其中一支、或想自己選版本：直接用各自的 Action（上面的表有連結）。
 原本四個 Action 都有接的，換過來之後那四則舊留言不會再更新；workflow 與 job 名稱沒變、也沒設 `artifact-prefix` 的話，code scanning 的警示照舊（前綴會變成每一支在 code scanning 的 category 的一部分，警示就從頭算）。
+
+## 要掛在哪個事件上
+
+用 `pull_request`（或 `push`）。不要用 `pull_request_target`，也不要在 `workflow_run` 裡 checkout PR 的程式碼：
+四支工具自己的 Action 在 checkout 下來的 workspace 裡跑 `dotnet tool install`，所以那個 PR 裡的 `nuget.config`
+或 `global.json` 可以決定裝到哪一個套件 —— 而那個套件接著就拿著這個 job 的 token 與 secrets 執行。
+`pull_request` 底下開 PR 的人本來就能改 workflow，所以沒有多給什麼。四支工具正在把安裝改到 `$RUNNER_TEMP`
+底下的空資料夾；它們發版、這裡換了釘選之後才會生效。
 
 ## 授權
 
