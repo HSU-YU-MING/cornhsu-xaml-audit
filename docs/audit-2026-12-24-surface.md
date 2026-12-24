@@ -245,9 +245,9 @@ README 裡 `Cornhsu.<工具> --version X.Y.Z` 的安裝指令（XamlFit 沒有�
 
 ## 8. 測試與 CI
 
-- `bash tests/run.sh`：本機 179 案全過（2026-12-24，Node 24；沒有 jq，jq 退路那兩案照設計跳過）。
+- `bash tests/run.sh`：本機 179 案全過（2026-12-24，Node 24；沒有 jq，jq 退路那兩案照設計跳過）。這是 `27ecccf` 的數字；這個稽核分支加了測試之後是 295 案（同一天、同一台機器）。
   涵蓋 `plan.sh`、`report.sh`、`screen.mjs`／`scenario.mjs` 的 CLI、`tests/matrix.mjs test`、`verify-framework-matrix.mjs`、`bump.sh`。
 - `bash scripts/verify-pins.sh`：本機 `ok`。
-- CI（`.github/workflows/ci.yml`）四個 job：`scripts`（ubuntu、windows 各跑測試與 `verify-pins.sh --online`）、
+- CI（`.github/workflows/ci.yml`）五個 job：`scripts`（ubuntu、windows 各跑測試與 `verify-pins.sh --online`）、
   `matrix-evidence`＋`matrix-gate`（兩個平台標籤的合成 artifact 交接與彙整）、`action`（`uses: ./` 實跑五種情境）、
-  `comment`（同一則 PR 留言更新兩次，只在同 repo 的 PR 上跑）。後三者要 GitHub 與網路，本機驗不了。
+  `comment`（同一則 PR 留言更新兩次，只在同 repo 的 PR 上跑）。除了 `scripts` 裡的 `tests/run.sh`，其餘都要 GitHub 與網路，本機驗不了。
