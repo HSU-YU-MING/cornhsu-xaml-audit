@@ -78,14 +78,19 @@ Every tool has problems to report on its first run. Write a baseline for each, c
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlFit --version 0.16.0      && xamlfit check src --write-baseline fit-baseline.json
 dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
+
+XamlFit measures with your font metrics, so its line works once those are in place (next section); give it the
+same `--resx` as `fit-resx` if you set that input. Until then, leave its line and `fit-baseline` out.
 
 ```yaml
     with:
       root: src
       contrast-baseline: contrast-baseline.json
       keys-baseline: keys-baseline.json
+      fit-baseline: fit-baseline.json
       a11y-baseline: a11y-baseline.json
 ```
 

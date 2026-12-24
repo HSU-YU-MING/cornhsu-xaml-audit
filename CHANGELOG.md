@@ -24,6 +24,9 @@ This project follows [Semantic Versioning](https://semver.org/).
   updated, by design.
 
 ### Fixed
+- README, "An existing project": XamlFit's baseline command and `fit-baseline` are shown with the other three,
+  with the one thing it needs first (its font metrics). The text said to write a baseline for each tool and then
+  gave three.
 - **`scripts/scenario.mjs` no longer accepts a scenario list a reviewer's requirement silently fell out of.**
   A misspelled tool under `requiredRules` (`"XamlFIt"`) or a misspelled top-level key (`"requiredRule"`) used to
   be read as valid, and every tool reads only its own entry — so that tool's required rules simply disappeared.

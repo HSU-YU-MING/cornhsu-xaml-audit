@@ -74,14 +74,19 @@ Avalonia 的檔只在它量過的主題底下判、也只有那些算進「分�
 ```bash
 dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlFit --version 0.16.0      && xamlfit check src --write-baseline fit-baseline.json
 dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
+
+XamlFit 要用你的字型寬度量，所以它那一行要等字型寬度表放好才跑得動（見下一段）；有設 `fit-resx` 的話，
+給它同一個 `--resx`。還沒有之前，那一行與 `fit-baseline` 先不寫。
 
 ```yaml
     with:
       root: src
       contrast-baseline: contrast-baseline.json
       keys-baseline: keys-baseline.json
+      fit-baseline: fit-baseline.json
       a11y-baseline: a11y-baseline.json
 ```
 
