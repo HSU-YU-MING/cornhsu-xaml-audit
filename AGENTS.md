@@ -91,6 +91,9 @@ bash scripts/bump.sh XamlContrast 1.12.0 --minor    # 那一支的 CHANGELOG 有
 `report.sh` 判定一支算不算過，看的是 `$RUNNER_TEMP/<工具>-report.json` 有沒有一個 `findings` 陣列
 （`scripts/check-static-report.mjs`，沒有 node 就退回 `jq`）。**outcome 成功卻沒有結構化報告，一律不算看過。**
 Markdown 的第 3 行只拿來填表格給人看。
+⚠ **表格那一格的判定照 JSON 的 `exitCode` 標**（四支都寫；3 → NOT TRUSTWORTHY），第 3 行只留開頭粗體判定後面的數字。
+2026-12-24 以前直接抄第 3 行，而 XamlContrast 在 exit 3 時寫的是 FAIL —— 留言上「看太少」跟「有問題」長得一樣。
+第 3 行各支寫法不同（XamlKeys 用 `:warning:` 與 ` - `），認不出判定就整行照留；`exitCode` 不是 0 一律不算過。
 
 ⚠ **node 與 jq 都沒有的 runner（自架）驗不了報告，那不是「它沒產出報告」。**
 訊息分開寫（`report not validated (install Node.js 18+ or jq…)`），不然使用者會去翻那一支的日誌，

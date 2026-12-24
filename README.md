@@ -121,7 +121,8 @@ Everything else is set in each tool's own config file, side by side in `root`: `
 `xamlkeys.config.json`, `xamlfit.config.json`, `xamla11y.config.json`.
 
 The job fails when a tool found problems, when one saw too little to be trusted (its exit code 3), when one stopped
-before its report, and when none ran. The table in the comment says which.
+before its report, and when none ran. The table in the comment says which: each row is labelled from that tool's
+own exit code (PASS, FAIL, or NOT TRUSTWORTHY for exit 3), followed by the counts from its report.
 
 Using one tool alone, or different versions of them: call their own actions
 (linked in the table above) directly. Moving from four actions to this one: the four old PR comments are not updated any more; code scanning alerts carry on if the workflow and job keep their names and `artifact-prefix` is left empty (a prefix becomes part of each tool's code scanning category, so its alerts start over).

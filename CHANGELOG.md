@@ -24,6 +24,12 @@ This project follows [Semantic Versioning](https://semver.org/).
   updated, by design.
 
 ### Fixed
+- **The PR comment's table labels each tool from its own exit code, not from line 3 of its Markdown report.**
+  XamlContrast writes FAIL on that line at exit 3, so "saw too little to be trusted" and "found problems" looked
+  the same in the comment, although the README says they are told apart. Each row now starts with PASS, FAIL, or
+  NOT TRUSTWORTHY (exit 3), read from `exitCode` in the tool's JSON report (all four write it), followed by the
+  counts from line 3 with the tool's own verdict taken off. A report whose `exitCode` is not 0 never counts as a
+  pass, whatever the step's outcome. A report without `exitCode` is shown as before.
 - `scripts/verify-framework-matrix.mjs` splits `WinUI/UWP` (and `WinUI／UWP`) into two frameworks, so a row that reads
   UWP in one cell and names it as not audited in another is caught; it used to see one opaque token. It also finds
   the READMEs next to itself rather than in the current folder, so `tests/run.sh` run from outside the repository

@@ -207,6 +207,52 @@ start; four
 ok 'an unknown outcome is not a pass' 1 "$(report XU_CONTRAST=success XU_KEYS=neutral XU_FIT=success XU_A11Y=success)"
 has 'an unknown outcome is shown' '| XamlKeys | :warning: neutral |' "$(text)"
 
+# 表格那一格照工具的退出碼標，不只抄第 3 行：XamlContrast 在 exit 3 時第 3 行寫 FAIL，
+# 「看得太少不能信」跟「找到問題」在留言上就長得一樣。XamlKeys 的寫法（:warning:、" - "）跟另外三支不同，也要認得
+coded() { # 工具 退出碼 第 3 行
+  printf '{"findings":[],"exitCode":%s}\n' "$2" > "$RUNNER_TEMP/$1-report.json"
+  printf '## %s\n\n%s\n\nbody\n' "$1" "$3" > "$RUNNER_TEMP/$1-report.md"
+}
+row() { grep "^| $1 |" "$RUNNER_TEMP/xaml-audit.md"; }
+start; coded xamlcontrast 3 '❌ **FAIL** · 0 fail, 0 warn · 0 text-on-background pair(s) across 2 file(s)'
+ok 'exit 3 is not a pass' 1 "$(report XU_CONTRAST=failure)"
+ok 'exit 3 with FAIL on line 3 says NOT TRUSTWORTHY' '| XamlContrast | :warning: **NOT TRUSTWORTHY** (exit 3) · 0 fail, 0 warn · 0 text-on-background pair(s) across 2 file(s) |' "$(row XamlContrast)"
+start; coded xamlkeys 3 ':warning: **NOT TRUSTWORTHY** - **0 fail**, 0 warn, 0 info - 3 XAML file(s); merged dictionaries resolved 0/4 (0.0%)'
+report XU_KEYS=failure > /dev/null
+ok 'exit 3 in the XamlKeys wording is said once' '| XamlKeys | :warning: **NOT TRUSTWORTHY** (exit 3) · **0 fail**, 0 warn, 0 info - 3 XAML file(s); merged dictionaries resolved 0/4 (0.0%) |' "$(row XamlKeys)"
+start; coded xamlkeys 1 ':x: **FAIL** - **1 fail**, 0 warn, 0 info - 3 XAML file(s)'
+report XU_KEYS=failure > /dev/null
+ok 'exit 1 in the XamlKeys wording' '| XamlKeys | :x: **FAIL** · **1 fail**, 0 warn, 0 info - 3 XAML file(s) |' "$(row XamlKeys)"
+start; coded xamlfit 3 '⚠️ **NOT TRUSTWORTHY** (exit 3) · **0 fail**, 0 warn, 0 info · 0 measurement(s)'
+report XU_FIT=failure > /dev/null
+ok 'exit 3 in the XamlFit wording is said once' '| XamlFit | :warning: **NOT TRUSTWORTHY** (exit 3) · **0 fail**, 0 warn, 0 info · 0 measurement(s) |' "$(row XamlFit)"
+start; coded xamla11y 0 '✅ **PASS** · **0 fail**, 0 warn'
+ok 'exit 0 passes' 0 "$(report XU_A11Y=success)"
+ok 'exit 0 says PASS' '| XamlA11y | :white_check_mark: **PASS** · **0 fail**, 0 warn |' "$(row XamlA11y)"
+start; coded xamla11y 3 '✅ **PASS** · **0 fail**'
+ok 'a report that says exit 3 is not a pass, whatever the step outcome' 1 "$(report XU_A11Y=success)"
+start; coded xamlkeys 1 'no verdict here'
+report XU_KEYS=failure > /dev/null
+ok 'a line 3 without a verdict is kept after the label' '| XamlKeys | :x: **FAIL** · no verdict here |' "$(row XamlKeys)"
+start; printf '{"findings":[],"exitCode":3}\n' > "$RUNNER_TEMP/xamlcontrast-report.json"
+report XU_CONTRAST=failure > /dev/null
+ok 'exit 3 without Markdown is still labelled' '| XamlContrast | :warning: **NOT TRUSTWORTHY** (exit 3) (Markdown report unavailable) |' "$(row XamlContrast)"
+start; coded xamlkeys 2 ':x: **FAIL**'
+report XU_KEYS=failure > /dev/null
+ok 'another exit code is named' '| XamlKeys | :x: **exit 2** |' "$(row XamlKeys)"
+for odd in '"3"' '3.5' 'null' '-1'; do
+  start; printf '{"findings":[],"exitCode":%s}\n' "$odd" > "$RUNNER_TEMP/xamlkeys-report.json"; printf '## k\n\nPASS k\n' > "$RUNNER_TEMP/xamlkeys-report.md"
+  report XU_KEYS=success > /dev/null
+  ok "an exitCode of $odd is ignored, line 3 is shown as it is" '| XamlKeys | PASS k |' "$(row XamlKeys)"
+done
+if command -v jq > /dev/null; then
+  start; coded xamlcontrast 3 '❌ **FAIL** · 0 fail'
+  ok 'jq: exit 3 is not a pass' 1 "$(report XU_CONTRAST=failure XU_REPORT_READER=jq)"
+  ok 'jq: exit 3 says NOT TRUSTWORTHY' '| XamlContrast | :warning: **NOT TRUSTWORTHY** (exit 3) · 0 fail |' "$(row XamlContrast)"
+  start; json xamlkeys
+  ok 'jq: a report without exitCode still passes' 0 "$(report XU_KEYS=success XU_REPORT_READER=jq)"
+fi
+
 for trace in operation-complete operation-interrupted; do
   output=$(node "$here/scripts/screen.mjs" "$here/samples/screens/$trace.json" 2>&1)
   ok "screen CLI: $trace exits 0" 0 "$?"
