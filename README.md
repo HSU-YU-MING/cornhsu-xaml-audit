@@ -108,9 +108,10 @@ A `xamlfit.config.json` that names no metrics file does not count. With `tools: 
 | `root` | `.` | folder to scan |
 | `working-directory` | `.` | the paths are relative to it |
 | `tools` | `auto` | `auto`, or a list of `contrast`, `keys`, `fit`, `a11y` |
-| `fail-on` | each tool's own | `fail` or `warn`, for all of them |
+| `fail-on` | each tool's own | `fail` or `warn`, for all of them. Left empty, XamlContrast and XamlKeys take `failOn` from their config file (else `warn` and `fail`); XamlFit and XamlA11y have no such setting and use `fail` |
 | `contrast-baseline`, `keys-baseline`, `fit-baseline`, `a11y-baseline` | | committed baseline files |
-| `fit-resx`, `fit-metrics`, `fit-export-fonts` | its config file | XamlFit's translations and fonts |
+| `fit-resx`, `fit-metrics` | its config file (`resx`, `metrics`); for metrics, else `xamlfit.fonts.json(.gz)` in `root` or `working-directory` | XamlFit's translations and font metrics |
+| `fit-export-fonts` | | Windows runners only: font families to export and measure with, instead of a committed metrics file |
 | `comment` | `true` | one PR comment, updated in place |
 | `upload-report` | `true` | one artifact per tool |
 | `sarif` | `false` | upload to code scanning |

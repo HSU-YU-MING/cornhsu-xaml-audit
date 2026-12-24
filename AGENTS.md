@@ -14,7 +14,7 @@
 |---|---|---|
 | 產出 | NuGet 套件（有的還有 npm） | **沒有套件**，使用者直接 `uses: HSU-YU-MING/cornhsu-xaml-audit@v0.1.2` |
 | 發版 | 推 tag → `release.yml` build、pack、Trusted Publishing | 推 tag，再手動建 GitHub Release（Marketplace 認 Release、不認 tag），**沒有 release workflow** |
-| tag | Parity／XamlContrast 有移動式 `v2`／`v1` | **tag 推出去就不要移動它** |
+| tag | Parity、XamlContrast 都有移動式 major tag（`v1`、`v2`；XamlContrast 現在是 `v2`，`v1` 停在 1.11.1） | **tag 推出去就不要移動它** |
 
 所以這裡沒有 csproj、沒有版本欄位、沒有 `0.0.0-dev` 那套。**四件套的版本只寫在這個 repo**，而且只寫在 `action.yml`。
 

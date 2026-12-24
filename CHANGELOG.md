@@ -24,6 +24,10 @@ This project follows [Semantic Versioning](https://semver.org/).
   updated, by design.
 
 ### Fixed
+- `fail-on` (action.yml and both READMEs) says what each tool really does when it is left empty: XamlContrast and
+  XamlKeys read `failOn` from their config file; XamlFit and XamlA11y have no such setting and use `fail`. It used
+  to say "the config files" for all four. The input table no longer gives `fit-export-fonts` a config-file default
+  (there is none; it is Windows-only), and `fit-metrics` names the working directory as the last place looked.
 - **The PR comment's table labels each tool from its own exit code, not from line 3 of its Markdown report.**
   XamlContrast writes FAIL on that line at exit 3, so "saw too little to be trusted" and "found problems" looked
   the same in the comment, although the README says they are told apart. Each row now starts with PASS, FAIL, or

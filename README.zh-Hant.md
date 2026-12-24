@@ -104,9 +104,10 @@ XamlFit 要用你的字型寬度量，所以它那一行要等字型寬度表放
 | `root` | `.` | 要掃的資料夾 |
 | `working-directory` | `.` | 路徑相對於它 |
 | `tools` | `auto` | `auto`，或 `contrast`、`keys`、`fit`、`a11y` 的清單 |
-| `fail-on` | 各支自己的 | `fail` 或 `warn`，四支一起 |
+| `fail-on` | 各支自己的 | `fail` 或 `warn`，四支一起。不填的話，XamlContrast 與 XamlKeys 讀各自設定檔的 `failOn`（沒寫就是 `warn` 與 `fail`）；XamlFit 與 XamlA11y 的設定檔沒有這一項，一律 `fail` |
 | `contrast-baseline`、`keys-baseline`、`fit-baseline`、`a11y-baseline` | | 進 repo 的 baseline |
-| `fit-resx`、`fit-metrics`、`fit-export-fonts` | 它的設定檔 | XamlFit 的譯文與字型 |
+| `fit-resx`、`fit-metrics` | 它的設定檔（`resx`、`metrics`）；度量檔沒寫的話，找 `root` 或 `working-directory` 裡的 `xamlfit.fonts.json(.gz)` | XamlFit 的譯文與字型寬度表 |
+| `fit-export-fonts` | | 只能用在 Windows 的 runner：要匯出來量的字型家族，取代進 repo 的度量檔 |
 | `comment` | `true` | 一則 PR 留言，原地更新 |
 | `upload-report` | `true` | 一支一個 artifact |
 | `sarif` | `false` | 上傳 code scanning |
