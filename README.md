@@ -118,7 +118,7 @@ The job fails when a tool found problems, when one saw too little to be trusted 
 before its report, and when none ran. The table in the comment says which.
 
 Using one tool alone, or different versions of them: call their own actions
-(linked in the table above) directly. Moving from four actions to this one: the four old PR comments are not updated any more; code scanning alerts carry on if the workflow and job keep their names.
+(linked in the table above) directly. Moving from four actions to this one: the four old PR comments are not updated any more; code scanning alerts carry on if the workflow and job keep their names and `artifact-prefix` is left empty (a prefix becomes part of each tool's code scanning category, so its alerts start over).
 
 ## License
 
