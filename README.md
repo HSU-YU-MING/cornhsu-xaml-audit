@@ -14,17 +14,17 @@ permissions:
 
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.6.0
+  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.7.0
     with:
       root: src
 ```
 
 | Tool | Asks | Version |
 |---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.4.0 |
-| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.6.0 |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.16.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.6.0 |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | can you **see** it (color contrast) | 2.5.0 |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | can it be **found** (resource keys) | 0.7.0 |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | does it **fit** (translated text) | 0.17.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | can you **reach** it (keyboard, screen reader) | 0.7.0 |
 
 This repository checks nothing itself: it runs the four tools' own actions, at the versions above, and puts their reports
 into one comment. Pinning a tag of this action pins all four. Each tool marks its findings on the lines, and every one of them
@@ -76,10 +76,10 @@ Each tool's own `--rules` prints this for that tool, with its reasoning.
 Every tool has problems to report on its first run. Write a baseline for each, commit the files, and only new problems fail:
 
 ```bash
-dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
-dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlFit --version 0.16.0      && xamlfit check src --write-baseline fit-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlContrast --version 2.5.0 && xamlcontrast src --write-baseline contrast-baseline.json
+dotnet tool install -g Cornhsu.XamlKeys --version 0.7.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlFit --version 0.17.0      && xamlfit check src --write-baseline fit-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.7.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 XamlFit measures with your font metrics, so its line works once those are in place (next section); give it the
@@ -131,11 +131,12 @@ Using one tool alone, or different versions of them: call their own actions
 ## Which events to run it on
 
 Run it on `pull_request` (or `push`). Do not run it on `pull_request_target`, or on `workflow_run` with the pull
-request's code checked out: the four tools' own actions install each tool with `dotnet tool install` inside the
-checked-out workspace, so a `nuget.config` or `global.json` in that pull request can decide which package gets
-installed — and that package would then run with the job's token and secrets. On `pull_request` the author of the
-pull request can already change the workflow itself, so nothing is gained. The tools are moving their install step
-into an empty folder under `$RUNNER_TEMP`; this action gets that once they are released and pinned here.
+request's code checked out: those events run with the job's token and secrets while the pull request's files sit in
+the workspace. On `pull_request` the author of the pull request can already change the workflow itself, so nothing
+is gained. Up to 0.6.0 this was a direct hole: the four tools' own actions installed each tool with
+`dotnet tool install` inside the checked-out workspace, so a `nuget.config` or `global.json` in the pull request
+could decide which package got installed. Since 0.7.0 the pinned tools install from an empty folder under
+`$RUNNER_TEMP`.
 
 ## License
 

@@ -14,17 +14,17 @@ permissions:
 
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.6.0
+  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.7.0
     with:
       root: src
 ```
 
 | 工具 | 問的問題 | 版本 |
 |---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 2.4.0 |
-| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | 找不找得到（資源鍵） | 0.6.0 |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.16.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.6.0 |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 2.5.0 |
+| [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | 找不找得到（資源鍵） | 0.7.0 |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.17.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.7.0 |
 
 這個 repo 自己不檢查任何東西：依序跑四支自己的 Action（版本就是上面那些），把報告合成一則留言。
 釘這個 Action 的一個 tag，就等於釘住四支。每一支照樣把問題標在那一行；前一支紅了，後面的照跑；最後只要有一支沒過就擋。
@@ -72,10 +72,10 @@ Avalonia 的檔只在它量過的主題底下判、也只有那些算進「分�
 第一次跑，每一支都會有東西要報。各記一份 baseline 放進 repo，之後只擋新增的：
 
 ```bash
-dotnet tool install -g Cornhsu.XamlContrast --version 2.4.0 && xamlcontrast src --write-baseline contrast-baseline.json
-dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlFit --version 0.16.0      && xamlfit check src --write-baseline fit-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.6.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlContrast --version 2.5.0 && xamlcontrast src --write-baseline contrast-baseline.json
+dotnet tool install -g Cornhsu.XamlKeys --version 0.7.0      && xamlkeys src --write-baseline keys-baseline.json
+dotnet tool install -g Cornhsu.XamlFit --version 0.17.0      && xamlfit check src --write-baseline fit-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.7.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 XamlFit 要用你的字型寬度量，所以它那一行要等字型寬度表放好才跑得動（見下一段）；有設 `fit-resx` 的話，
@@ -126,10 +126,10 @@ XamlFit 要用你的字型寬度量，所以它那一行要等字型寬度表放
 ## 要掛在哪個事件上
 
 用 `pull_request`（或 `push`）。不要用 `pull_request_target`，也不要在 `workflow_run` 裡 checkout PR 的程式碼：
-四支工具自己的 Action 在 checkout 下來的 workspace 裡跑 `dotnet tool install`，所以那個 PR 裡的 `nuget.config`
-或 `global.json` 可以決定裝到哪一個套件 —— 而那個套件接著就拿著這個 job 的 token 與 secrets 執行。
-`pull_request` 底下開 PR 的人本來就能改 workflow，所以沒有多給什麼。四支工具正在把安裝改到 `$RUNNER_TEMP`
-底下的空資料夾；它們發版、這裡換了釘選之後才會生效。
+那兩種事件拿著這個 job 的 token 與 secrets 跑，而 workspace 裡放的是 PR 的檔案。
+`pull_request` 底下開 PR 的人本來就能改 workflow，所以沒有多給什麼。0.6.0 以前這是一個直接的洞：
+四支工具自己的 Action 在 checkout 下來的 workspace 裡跑 `dotnet tool install`，PR 裡的 `nuget.config`
+或 `global.json` 可以決定裝到哪一個套件。0.7.0 起釘住的四支都在 `$RUNNER_TEMP` 底下的空資料夾裡安裝。
 
 ## 授權
 

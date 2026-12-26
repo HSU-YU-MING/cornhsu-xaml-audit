@@ -2,9 +2,27 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-26
+
+- [XamlA11y 0.7.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.7.0).
+- [XamlFit 0.17.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.17.0).
+- [XamlKeys 0.7.0](https://github.com/HSU-YU-MING/cornhsu-xamlkeys/releases/tag/v0.7.0).
+- [XamlContrast 2.5.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.5.0).
 
 ### Upgrading
+- **The four tools come from their 2026-12-24 audit and 2026-12-25 security scan, and most fixes change an exit
+  code: runs that used to pass without having looked now say so.** A project that was green can turn 3 (result not
+  trustworthy) or 2 (a config, baseline or scenario list the tool cannot use), each with a reason on stderr. For
+  example: XamlContrast 2.5.0 and XamlFit 0.17.0 exit 3 when most of the XAML cannot be parsed; XamlFit also when a
+  `.resx`/`.resw` cannot be read; XamlKeys 0.7.0 refuses a broken baseline (exit 2) instead of treating it as empty.
+  Read each tool's own Upgrading — the links above go to them.
+- **Each tool's action installs it from an empty folder under `$RUNNER_TEMP`** (security). The install used to run in
+  the checked-out workspace, so a pull request's `nuget.config` or `global.json` could decide which package was
+  installed. A private feed that a repository's own `nuget.config` supplied for the tools must now be configured at
+  the user level on the runner.
+- **XamlA11y 0.7.0: a baseline for `--screen` recordings is keyed by the whole combination** (platform, language,
+  theme, state, translation mode, scale, size). A 0.6 baseline is refused with exit 2 and a reason; rewrite it once
+  with `--write-baseline`.
 - **`tools: auto` no longer runs XamlFit just because `xamlfit.config.json` exists.** It runs when there are
   font metrics to measure with, as the README always said: a metrics file next to `root` or in `working-directory`,
   a config that names one in `"metrics"`, or the `fit-metrics`/`fit-export-fonts` input. A config without
