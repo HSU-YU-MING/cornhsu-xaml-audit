@@ -2,6 +2,26 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-26
+
+- [XamlA11y 0.8.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.8.0).
+- [XamlFit 0.18.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.18.0).
+- [XamlKeys 0.8.0](https://github.com/HSU-YU-MING/cornhsu-xamlkeys/releases/tag/v0.8.0).
+- [XamlContrast 2.6.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.6.0).
+
+### Upgrading
+- **The four tools come from the 2026-12-26 attack-surface analysis: the branch being scanned can no longer use a
+  symbolic link, a junction or its own config file to make the run read files outside the repository.** A setup
+  that relied on one of those shapes used to pass and now exits 2 with a reason on stderr; none of the documented
+  examples has them. Read each tool's own Upgrading — the links above go to them. The ones an Action user meets:
+  - an input file named in the workflow (`contrast-baseline`, `keys-baseline`, `fit-baseline`, `a11y-baseline`,
+    `fit-metrics`) that goes through a link inside the checkout, the scan root or `working-directory`;
+  - a `working-directory` that goes through a link inside the checkout (XamlContrast: an error annotation, and the
+    contrast row fails with exit 2);
+  - an `xamlfit.config.json` in the checkout whose `metrics` or `resx` points outside it. Give such a file with
+    `fit-metrics` / `fit-resx` instead: those are written in the workflow, which the pull request cannot change;
+  - an XamlKeys `externalDictionaries` entry inside a folder the config excludes.
+
 ## [0.7.0] - 2026-12-26
 
 - [XamlA11y 0.7.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.7.0).
