@@ -390,7 +390,7 @@ if (command === 'artifact') {
   }, 'expected.tools');
   refused('expected-a-scope-in-chinese', { scope: '偏好設定', combinations: [entry(windows)] }, 'expected.scope');
   refused('expected-no-scope', { combinations: [entry(windows)] }, 'expected.scope');
-  refused('expected-a-platform-it-does-not-know', { scope: 'x', combinations: [entry({ ...windows, platform: 'linux' })] },
+  refused('expected-a-platform-it-does-not-know', { scope: 'x', combinations: [entry({ ...windows, platform: 'android' })] },
     'combination');
 
   // ---- manifest：產出端寫壞了，manifest 就不寫出來 ----
@@ -433,7 +433,7 @@ if (command === 'artifact') {
     ['cli-unknown-command', ['merge'], 'arguments'],
     ['cli-too-few-arguments', ['aggregate', 'a'], 'arguments'],
     ['cli-a-line-break-in-an-argument', ['aggregate', 'a\nb', 'c', 'd'], 'arguments'],
-    ['cli-a-platform-it-does-not-know', ['manifest', 'linux', 'a', 'b'], 'platform'],
+    ['cli-a-platform-it-does-not-know', ['manifest', 'android', 'a', 'b'], 'platform'],
   ]) {
     const result = run(args);
     assert.equal(result.status, 2, name);
