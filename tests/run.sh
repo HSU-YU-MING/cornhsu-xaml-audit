@@ -337,6 +337,13 @@ ok 'screen CLI: a control whose only section is an empty resourceLookups is refu
 ok 'screen CLI: a control whose only section is one lookup is read' 0 "$(screen_js "s.controls.push({ id: 'only-lookups', resourceLookups: [$lookup] })")"
 ok 'screen CLI: an empty resourceLookups next to another section is read' 0 "$(screen_js 's.controls.push({ id: "reached-none", accessibility: { state: "notObserved" }, resourceLookups: [] })')"
 ok 'screen CLI: a control with nothing but its id is refused' 2 "$(screen_js 's.controls.push({ id: "bare" })')"
+# 1.12：enabled 是觀測（停用就是停用），可以寫在畫面資料裡；但它不算一段量測，型別也要對
+ok 'screen CLI: a control measured as disabled is read' 0 "$(screen_js 's.controls[0].enabled = false')"
+ok 'screen CLI: a control measured as enabled is read' 0 "$(screen_js 's.controls[0].enabled = true')"
+ok 'screen CLI: enabled that is not a boolean is refused' 2 "$(screen_js 's.controls[0].enabled = "no"')"
+ok 'screen CLI: a control whose only section is enabled is refused' 2 "$(screen_js 's.controls.push({ id: "only-enabled", enabled: false })')"
+ok 'screen CLI: a recording made on Linux is read' 0 "$(screen_js 's.combination.platform = "linux"')"
+ok 'screen CLI: a platform the format does not know is refused' 2 "$(screen_js 's.combination.platform = "android"')"
 
 # 情境清單的邊界：鍵、值、中文與 emoji
 ok 'scenario CLI: an exemption a reviewer cannot read as one is refused' 2 "$(scenario '{"controls":{"save":{"exempt":true}}}')"

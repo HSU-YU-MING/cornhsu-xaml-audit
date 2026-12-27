@@ -2,6 +2,16 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Shared screen format
+- `combination.platform` also takes `linux`. An Avalonia app runs there, and an exporter that measured it had no
+  way to say so. The matrix reads its platform names from the schema, so a Linux platform job is accepted as well.
+- A control can carry `enabled` (format rule 1.12): `false` when it was disabled at run time. XamlContrast skips the
+  contrast of such a control and always prints how many it skipped; a missing `enabled` means enabled. It is an
+  observation, not a policy, so it does not count as the one measurement a control must carry, and `textContrast`
+  stays a scenario-list setting. Every consumer keeps a byte-identical copy of the schema.
+
 ## [0.8.0] - 2026-12-26
 
 - [XamlA11y 0.8.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.8.0).
