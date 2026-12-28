@@ -2,7 +2,23 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-28
+
+- [XamlA11y 0.9.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.9.0).
+- [XamlFit 0.19.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.19.0).
+- [XamlKeys 0.9.0](https://github.com/HSU-YU-MING/cornhsu-xamlkeys/releases/tag/v0.9.0).
+- [XamlContrast 2.7.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.7.0).
+
+### What changes for an Action user
+- **Screen data written with a whole number as `700.0` or `4e2` no longer crashes XamlContrast or XamlFit.** The shared
+  format allows any JSON number with an integer value; `fontWeight` (and in XamlFit `lineCount` and
+  `resolvedFontRuns[].utf16Length`) were read with an integer-only call, so such a file stopped the tool with an
+  exception instead of exit 2. Static scans are unchanged.
+- **None of the four tools lets the runner enter `working-directory` before the link check any more.** The Run step
+  used to say `working-directory:`, so the runner moved into that folder before the script that checks it for
+  links had a say. Each tool now starts from the workspace and enters the folder itself, after the check; a folder
+  it cannot enter is an error annotation and exit 2, like a link. Verdicts and reports are unchanged.
+- XamlContrast: `--screen` also writes `--html`. Nothing in the static audit changed.
 
 ### Shared screen format
 - `combination.platform` also takes `linux`. An Avalonia app runs there, and an exporter that measured it had no
