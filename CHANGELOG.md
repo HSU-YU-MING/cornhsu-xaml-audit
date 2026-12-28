@@ -2,7 +2,23 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-28
+
+- [XamlContrast 2.8.0](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast/releases/tag/v2.8.0).
+- [XamlA11y 0.10.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.10.0).
+- [XamlFit 0.20.0](https://github.com/HSU-YU-MING/cornhsu-xamlfit/releases/tag/v0.20.0).
+
+### What changes for an Action user
+Only the screen-data entry (`--screen`) changes; static scans give the same findings and exit codes as 0.9.0.
+- **A screen that was exit 3 can now be exit 0 or 1.** XamlFit re-measures each run of `resolvedFontRuns` with the
+  font that drew it (symbols filled in by a fallback font used to fail the cross-check), measures every
+  `continuation` line and takes the widest, and leaves controls with no text out of its judged share.
+  XamlContrast leaves controls with no text and no colour measurement out of coverage and counts them on their own
+  line. Controls the scenario list names stay in, and so does a record that measures no text at all.
+- **XamlA11y: a names-only scenario no longer needs a keyboard trace.** When the scenario list's
+  `requiredRules.XamlA11y` names no keyboard rule, a recording without a complete keyboard sequence is judged on
+  names only and says the keyboard was not judged (`summary.keyboardNotRequired` in JSON). Without
+  `requiredRules` it is as strict as before.
 
 ### Shared screen format
 - Rule 1.4 now says what `requiredWidth` is for text with written line breaks (`continuation`): the widest of those
