@@ -2,6 +2,12 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Shared screen format
+- Rule 1.4 now says what `requiredWidth` is for text with written line breaks (`continuation`): the widest of those
+  lines, not the first and not their sum. The schema is unchanged; XamlFit measured only the first line.
+
 ## [0.9.0] - 2026-12-28
 
 - [XamlA11y 0.9.0](https://github.com/HSU-YU-MING/cornhsu-xamla11y/releases/tag/v0.9.0).
